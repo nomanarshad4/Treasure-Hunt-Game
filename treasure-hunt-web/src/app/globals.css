@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-arcade: var(--font-arcade), monospace;
+  --font-mono: var(--font-mono), monospace;
+  --font-sans: var(--font-sans), sans-serif;
+}
+
+body {
+  background: radial-gradient(circle at 20% 0%, #111834 0%, #070914 55%, #04050c 100%);
+  font-family: var(--font-sans);
+}
+
+.font-arcade {
+  font-family: var(--font-arcade);
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+/* Optional CRT Scanlines Overlay */
+.crt-overlay {
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0.22) 4px
+  );
+}
+
+/* Glowing 7-segment LED look for Port 199 */
+.led-glow {
+  text-shadow: 0 0 10px rgba(244, 63, 94, 0.85), 0 0 22px rgba(244, 63, 94, 0.45);
+}
+
+.gold-glow {
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
+}
+
+.cyan-glow {
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+}
+
+@keyframes pulseSlow {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.animate-coin {
+  animation: pulseSlow 1.8s ease-in-out infinite;
+}
+
+@keyframes portalSpin {
+  0% {
+    transform: rotate(0deg) scale(0.95);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(360deg) scale(0.95);
+  }
+}
+
+.animate-portal {
+  animation: portalSpin 3.2s linear infinite;
+}

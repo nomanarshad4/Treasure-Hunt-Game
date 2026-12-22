@@ -1,0 +1,22 @@
+# Node & Next.js artifacts
+node_modules/
+treasure-hunt-web/node_modules/
+treasure-hunt-web/.next/
+treasure-hunt-web/out/
+treasure-hunt-web/.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# EMU8086 build artifacts
+*.exe_
+*.com_
+*.bin_
+*.list
+*.symbol
+*.lst
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+npm-debug.log*
+.env*.local
