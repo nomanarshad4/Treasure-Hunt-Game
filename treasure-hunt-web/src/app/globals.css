@@ -1,76 +1,788 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-arcade: var(--font-arcade), monospace;
+  --font-game: var(--font-game), Impact, sans-serif;
+  --font-sans: var(--font-sans), system-ui, sans-serif;
   --font-mono: var(--font-mono), monospace;
-  --font-sans: var(--font-sans), sans-serif;
+  --font-ribbon: var(--font-ribbon), Impact, sans-serif;
+  --font-headline: var(--font-headline), Impact, sans-serif;
 }
 
 body {
-  background: radial-gradient(circle at 20% 0%, #111834 0%, #070914 55%, #04050c 100%);
+  background-color: #2e1b12;
+  background-image:
+    radial-gradient(circle at 50% 18%, rgba(255, 194, 82, 0.16) 0%, rgba(168, 86, 30, 0.08) 38%, transparent 70%),
+    linear-gradient(rgba(255, 215, 160, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 215, 160, 0.045) 1px, transparent 1px),
+    radial-gradient(ellipse at bottom, #24140d 0%, #3b2318 60%, #28160f 100%);
+  background-size: 100% 100%, 36px 36px, 36px 36px, 100% 100%;
+  background-attachment: fixed;
   font-family: var(--font-sans);
+  color: #fff8e7;
 }
 
-.font-arcade {
-  font-family: var(--font-arcade);
+.font-game {
+  font-family: var(--font-game);
+  letter-spacing: 0.03em;
 }
 
 .font-mono-code {
   font-family: var(--font-mono);
 }
 
-/* Optional CRT Scanlines Overlay */
-.crt-overlay {
+.font-ribbon {
+  font-family: var(--font-ribbon);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+.font-headline {
+  font-family: var(--font-headline);
+  letter-spacing: 0.03em;
+}
+
+/* Chunky cartoon text outline / drop shadow */
+.game-outline {
+  text-shadow:
+    -1.5px -1.5px 0 #3f1c07,
+     1.5px -1.5px 0 #3f1c07,
+    -1.5px  1.5px 0 #3f1c07,
+     1.5px  1.5px 0 #3f1c07,
+     0px    3px   0 #3f1c07;
+}
+
+.game-outline-sm {
+  text-shadow:
+    -1px -1px 0 #3f1c07,
+     1px -1px 0 #3f1c07,
+    -1px  1px 0 #3f1c07,
+     1px  1px 0 #3f1c07,
+     0px  2px 0 #3f1c07;
+}
+
+/* Carved Wooden Plank Board (Refs 1, 2, 3, 6, 7) */
+.wood-board {
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 214, 153, 0.09) 0px,
+      rgba(255, 214, 153, 0.09) 2px,
+      transparent 2px,
+      transparent 44px,
+      rgba(74, 31, 8, 0.32) 44px,
+      rgba(74, 31, 8, 0.32) 47px
+    ),
+    linear-gradient(180deg, #df8838 0%, #c66a22 50%, #a54f15 100%);
+  border: 3px solid #4c2108;
+  box-shadow:
+    0 8px 0 #4c2108,
+    0 14px 28px rgba(0, 0, 0, 0.45),
+    inset 0 3px 0 rgba(255, 224, 168, 0.48),
+    inset 0 -4px 0 rgba(88, 36, 9, 0.5);
+}
+
+/* Smaller Wooden Plaque */
+.wood-plaque {
+  background:
+    linear-gradient(180deg, #e08a3b 0%, #c1641f 62%, #9f4b13 100%);
+  border: 2.5px solid #4c2108;
+  box-shadow:
+    0 5px 0 #4c2108,
+    0 8px 14px rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 224, 168, 0.45),
+    inset 0 -3px 0 rgba(88, 36, 9, 0.45);
+}
+
+/* Subtle zoom-out + darken hover ONLY for the 5 top HUD navigation plaques */
+.hud-plaque-hover {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.hud-plaque-hover:hover {
+  transform: scale(0.965);
+  filter: brightness(0.9);
+  box-shadow:
+    0 3px 0 #4c2108,
+    0 5px 10px rgba(0, 0, 0, 0.32),
+    inset 0 2px 0 rgba(255, 224, 168, 0.35),
+    inset 0 -3px 0 rgba(88, 36, 9, 0.55);
+}
+
+/* Subtle hover darken (no zoom-out) for individual parchment loot/score cards */
+.section-hover-item {
+  transition: filter 0.18s ease;
+}
+
+.section-hover-item:hover {
+  filter: brightness(0.92);
+}
+
+/* Matching hover darken (no zoom-out) for dark 8086 Engine tiles */
+.steel-hover-item {
+  transition: filter 0.18s ease;
+}
+
+.steel-hover-item:hover {
+  filter: brightness(0.8);
+}
+
+/* Controls navigation bar — subtle zoom-in + richer darker wood theme on hover */
+.controls-nav-bar {
+  will-change: transform, filter, box-shadow;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1.35, 0.36, 1),
+    filter 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.controls-nav-bar:hover {
+  transform: scale(1.02);
+  filter: brightness(0.86) contrast(1.06);
+  border-color: #361504;
+  box-shadow:
+    0 7px 0 #361504,
+    0 12px 22px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 212, 150, 0.35),
+    inset 0 -4px 0 rgba(56, 20, 4, 0.65);
+}
+
+/* Pinned Parchment Scroll Panel inside Wood Boards (Refs 2, 3, 5) */
+.parchment-scroll {
+  background:
+    radial-gradient(ellipse at 50% 35%, #fdf0d5 0%, #f1d7a8 72%, #e3bf86 100%);
+  border: 2.5px solid #8a5625;
+  box-shadow:
+    0 4px 10px rgba(58, 25, 5, 0.32),
+    inset 0 2px 0 rgba(255, 252, 240, 0.75),
+    inset 0 -4px 10px rgba(154, 98, 42, 0.25);
+  color: #46230d;
+}
+
+/* Riveted Steel / Slate Plate (Ref 3 Credits / Stone Plate) */
+.steel-plate {
+  background:
+    linear-gradient(145deg, #4b556b 0%, #384155 48%, #2a3142 100%);
+  border: 2.5px solid #1e2433;
+  box-shadow:
+    inset 0 2px 0 rgba(203, 218, 242, 0.28),
+    inset 0 -3px 0 rgba(16, 20, 30, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+/* Carved Stone Button / Badge (Ref 4) */
+.stone-slab {
+  background: linear-gradient(180deg, #655b7a 0%, #4e4563 60%, #3d354f 100%);
+  border: 2.5px solid #261f33;
+  box-shadow:
+    0 4px 0 #261f33,
+    inset 0 2px 0 rgba(210, 202, 235, 0.32),
+    inset 0 -3px 0 rgba(30, 24, 42, 0.5);
+}
+
+/* Glossy Top Header Ribbons (Refs 1, 3, 7) */
+.ribbon-green {
+  background: linear-gradient(180deg, #98ec38 0%, #68c61c 52%, #4ea012 100%);
+  border: 3px solid #295b07;
+  box-shadow:
+    0 4px 0 #295b07,
+    0 7px 14px rgba(0, 0, 0, 0.32),
+    inset 0 3px 0 rgba(235, 255, 198, 0.65);
+}
+
+.ribbon-gold {
+  background: linear-gradient(180deg, #ffd447 0%, #f59f14 55%, #d67806 100%);
+  border: 3px solid #6b3504;
+  box-shadow:
+    0 4px 0 #6b3504,
+    0 7px 14px rgba(0, 0, 0, 0.32),
+    inset 0 3px 0 rgba(255, 248, 205, 0.7);
+}
+
+.ribbon-blue {
+  background: linear-gradient(180deg, #4dd3ff 0%, #1da1f2 55%, #0e78c7 100%);
+  border: 3px solid #093d6b;
+  box-shadow:
+    0 4px 0 #093d6b,
+    0 7px 14px rgba(0, 0, 0, 0.32),
+    inset 0 3px 0 rgba(212, 246, 255, 0.7);
+}
+
+.ribbon-red {
+  background: linear-gradient(180deg, #ff6c5c 0%, #e6392e 55%, #b8211a 100%);
+  border: 3px solid #610d09;
+  box-shadow:
+    0 4px 0 #610d09,
+    0 7px 14px rgba(0, 0, 0, 0.32),
+    inset 0 3px 0 rgba(255, 212, 205, 0.65);
+}
+
+/* Tactile 3D Glossy Game Buttons */
+.btn-game-green {
+  background: linear-gradient(180deg, #98ec38 0%, #64c219 52%, #4a9c0f 100%);
+  border: 2.5px solid #265606;
+  box-shadow:
+    0 5px 0 #265606,
+    0 8px 14px rgba(0, 0, 0, 0.3),
+    inset 0 3px 0 rgba(235, 255, 202, 0.65);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+.btn-game-green:hover {
+  filter: brightness(1.06);
+}
+.btn-game-green:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #265606,
+    0 3px 6px rgba(0, 0, 0, 0.25),
+    inset 0 2px 0 rgba(235, 255, 202, 0.5);
+}
+
+.btn-game-gold {
+  background: linear-gradient(180deg, #ffd84d 0%, #f5a016 55%, #d67606 100%);
+  border: 2.5px solid #683304;
+  box-shadow:
+    0 5px 0 #683304,
+    0 8px 14px rgba(0, 0, 0, 0.3),
+    inset 0 3px 0 rgba(255, 248, 205, 0.72);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+.btn-game-gold:hover {
+  filter: brightness(1.06);
+}
+.btn-game-gold:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #683304,
+    inset 0 2px 0 rgba(255, 248, 205, 0.55);
+}
+
+.btn-game-blue {
+  background: linear-gradient(180deg, #52d5ff 0%, #1da1f2 55%, #0d74c4 100%);
+  border: 2.5px solid #093b69;
+  box-shadow:
+    0 5px 0 #093b69,
+    0 8px 14px rgba(0, 0, 0, 0.3),
+    inset 0 3px 0 rgba(215, 247, 255, 0.7);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+.btn-game-blue:hover {
+  filter: brightness(1.06);
+}
+.btn-game-blue:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #093b69;
+}
+
+.btn-game-wood {
+  background: linear-gradient(180deg, #ea9746 0%, #c96d24 55%, #a24e13 100%);
+  border: 2.5px solid #4c2108;
+  box-shadow:
+    0 5px 0 #4c2108,
+    0 8px 14px rgba(0, 0, 0, 0.3),
+    inset 0 3px 0 rgba(255, 228, 179, 0.55);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+.btn-game-wood:hover {
+  filter: brightness(1.07);
+}
+.btn-game-wood:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #4c2108;
+}
+
+/* Header Toolbar Pop-Up & Gold-Rim Glow Animation (Reference-Matched Hover) */
+.btn-toolbar-pop {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  will-change: transform, box-shadow, border-color;
+  --btn-depth: #4c2108;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.22s ease,
+    border-color 0.2s ease,
+    filter 0.2s ease,
+    color 0.2s ease;
+}
+
+.btn-toolbar-pop.btn-game-green {
+  --btn-depth: #265606;
+}
+.btn-toolbar-pop.btn-game-gold {
+  --btn-depth: #683304;
+}
+.btn-toolbar-pop.btn-game-wood {
+  --btn-depth: #4c2108;
+}
+
+.btn-toolbar-pop::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -75%;
+  width: 55%;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(255, 252, 224, 0.58) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg) translateX(0);
   pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 0px,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.22) 3px,
-    rgba(0, 0, 0, 0.22) 4px
+  opacity: 0;
+}
+
+.btn-toolbar-pop:hover,
+.btn-toolbar-pop:focus-visible {
+  z-index: 10;
+  transform: translateY(-4px) scale(1.07);
+  border-color: #ffe27a;
+  filter: brightness(1.09);
+  outline: none;
+  box-shadow:
+    0 8px 0 var(--btn-depth),
+    0 0 0 2px rgba(255, 226, 122, 0.92),
+    0 0 18px rgba(255, 198, 66, 0.6),
+    0 12px 22px rgba(0, 0, 0, 0.42),
+    inset 0 3px 0 rgba(255, 250, 220, 0.85);
+}
+
+.btn-toolbar-pop:hover::after,
+.btn-toolbar-pop:focus-visible::after {
+  animation: toolbarSheen 0.55s ease-out forwards;
+}
+
+.btn-toolbar-pop:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    0 2px 0 var(--btn-depth),
+    0 0 0 1.5px rgba(255, 226, 122, 0.7),
+    0 4px 10px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(255, 250, 220, 0.6);
+}
+
+@keyframes toolbarSheen {
+  0% {
+    opacity: 0;
+    transform: skewX(-20deg) translateX(0);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: skewX(-20deg) translateX(360%);
+  }
+}
+
+/* Mode Selector Cards (CLASSIC / TORCH / SPEEDRUN) — Subtle Tilt + Mode-Themed Edge Aura */
+.btn-mode-card {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  --mode-rim: #ffd86b;
+  --mode-glow: rgba(255, 193, 36, 0.55);
+  --mode-depth: #261f33;
+  transition:
+    transform 0.26s cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 0.24s ease,
+    border-color 0.22s ease,
+    filter 0.2s ease;
+}
+
+.btn-mode-card.btn-game-gold {
+  --mode-depth: #683304;
+}
+
+.btn-mode-card[data-mode="CLASSIC"] {
+  --mode-rim: #ffe27a;
+  --mode-glow: rgba(255, 198, 56, 0.62);
+}
+
+.btn-mode-card[data-mode="TORCH"] {
+  --mode-rim: #ff9c47;
+  --mode-glow: rgba(255, 122, 34, 0.65);
+}
+
+.btn-mode-card[data-mode="SPEEDRUN"] {
+  --mode-rim: #7be3ff;
+  --mode-glow: rgba(74, 212, 255, 0.62);
+}
+
+.btn-mode-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--mode-rim), transparent);
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  pointer-events: none;
+}
+
+.btn-mode-card:hover,
+.btn-mode-card:focus-visible {
+  z-index: 5;
+  transform: translateY(-4px) rotate(-1.2deg) scale(1.035);
+  border-color: var(--mode-rim);
+  filter: brightness(1.08);
+  outline: none;
+  box-shadow:
+    0 7px 0 var(--mode-depth),
+    0 0 0 2px var(--mode-rim),
+    0 10px 22px var(--mode-glow),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-mode-card:hover::after,
+.btn-mode-card:focus-visible::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.btn-mode-card:active {
+  transform: translateY(2px) rotate(0deg) scale(0.98);
+  box-shadow: 0 2px 0 var(--mode-depth);
+}
+
+/* Hero PLAY NOW! Button — Breathing Emerald Halo + Dual Gleam Sweep */
+.btn-play-hero {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease,
+    border-color 0.2s ease,
+    filter 0.2s ease;
+}
+
+.btn-play-hero::before {
+  content: "";
+  position: absolute;
+  inset: -45% auto -45% -60%;
+  width: 34%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(244, 255, 214, 0.55) 45%,
+    rgba(255, 255, 255, 0.8) 52%,
+    transparent 100%
+  );
+  transform: skewX(-24deg);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.btn-play-hero:hover,
+.btn-play-hero:focus-visible {
+  transform: translateY(-3px) scale(1.028);
+  border-color: #d9ff8c;
+  filter: brightness(1.08);
+  outline: none;
+  animation: playHeroHalo 1.25s ease-in-out infinite;
+}
+
+.btn-play-hero:hover::before,
+.btn-play-hero:focus-visible::before {
+  animation: heroGleamSweep 0.72s ease-out forwards;
+}
+
+.btn-play-hero:active {
+  animation: none;
+  transform: translateY(3px) scale(0.985);
+  box-shadow:
+    0 2px 0 #265606,
+    0 3px 8px rgba(0, 0, 0, 0.3),
+    inset 0 2px 0 rgba(235, 255, 202, 0.5);
+}
+
+@keyframes playHeroHalo {
+  0%, 100% {
+    box-shadow:
+      0 7px 0 #265606,
+      0 0 0 2.5px rgba(206, 255, 117, 0.9),
+      0 0 20px rgba(132, 232, 46, 0.6),
+      0 12px 24px rgba(0, 0, 0, 0.38),
+      inset 0 3px 0 rgba(242, 255, 214, 0.85);
+  }
+  50% {
+    box-shadow:
+      0 7px 0 #265606,
+      0 0 0 4px rgba(255, 234, 122, 0.92),
+      0 0 30px rgba(152, 236, 56, 0.82),
+      0 14px 28px rgba(0, 0, 0, 0.44),
+      inset 0 3px 0 rgba(255, 255, 235, 0.95);
+  }
+}
+
+@keyframes heroGleamSweep {
+  0% {
+    opacity: 0;
+    transform: skewX(-24deg) translateX(0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: skewX(-24deg) translateX(520%);
+  }
+}
+
+/* High Scores Filter Tabs (ALL / CLASSIC / TORCH / SPEEDRUN) — Parchment Cushion + Expanding Underline */
+.btn-filter-tab {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1),
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.btn-filter-tab::before {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2px;
+  height: 2.5px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #64c219, #f59f14);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-filter-tab:hover,
+.btn-filter-tab:focus-visible {
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.btn-filter-tab:not(.btn-game-green):hover,
+.btn-filter-tab:not(.btn-game-green):focus-visible {
+  background-color: #f6dfba;
+  color: #2f1404;
+  box-shadow:
+    0 3px 6px rgba(84, 42, 12, 0.22),
+    inset 0 1px 0 rgba(255, 252, 240, 0.85);
+}
+
+.btn-filter-tab:not(.btn-game-green):hover::before,
+.btn-filter-tab:not(.btn-game-green):focus-visible::before {
+  transform: scaleX(1);
+}
+
+.btn-filter-tab.btn-game-green:hover,
+.btn-filter-tab.btn-game-green:focus-visible {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 5px 0 #265606,
+    0 0 12px rgba(132, 232, 46, 0.55),
+    inset 0 2px 0 rgba(235, 255, 202, 0.78);
+}
+
+.btn-filter-tab:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+/* </> VIEW .ASM Button — 8086 Retro Cyan Scanline Sweep + Electric Neon Rim + Icon Wiggle */
+.btn-asm-cyber {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1.45, 0.36, 1),
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    filter 0.2s ease;
+}
+
+.btn-asm-cyber::before {
+  content: "";
+  position: absolute;
+  left: -100%;
+  top: 0;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(166, 244, 255, 0.7),
+    transparent
+  );
+  pointer-events: none;
+  opacity: 0;
+}
+
+.btn-asm-cyber:hover,
+.btn-asm-cyber:focus-visible {
+  transform: translateY(-2px) scale(1.08);
+  border-color: #9bf0ff;
+  filter: brightness(1.12);
+  outline: none;
+  box-shadow:
+    0 5px 0 #093b69,
+    0 0 0 2px rgba(140, 238, 255, 0.9),
+    0 0 16px rgba(45, 198, 255, 0.72),
+    inset 0 2px 0 rgba(224, 250, 255, 0.85);
+}
+
+.btn-asm-cyber:hover::before,
+.btn-asm-cyber:focus-visible::before {
+  animation: asmScanSweep 0.55s linear forwards;
+}
+
+.btn-asm-cyber:hover .asm-icon-wiggle {
+  animation: codeWiggle 0.38s ease-in-out;
+}
+
+.btn-asm-cyber:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 2px 0 #093b69;
+}
+
+@keyframes asmScanSweep {
+  0% {
+    opacity: 0;
+    left: -70%;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    left: 130%;
+  }
+}
+
+@keyframes codeWiggle {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-14deg) scale(1.2);
+  }
+  65% {
+    transform: rotate(12deg) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-toolbar-pop:hover,
+  .btn-toolbar-pop:focus-visible,
+  .btn-mode-card:hover,
+  .btn-mode-card:focus-visible,
+  .btn-play-hero:hover,
+  .btn-play-hero:focus-visible,
+  .btn-filter-tab:hover,
+  .btn-filter-tab:focus-visible,
+  .btn-asm-cyber:hover,
+  .btn-asm-cyber:focus-visible,
+  .controls-nav-bar:hover {
+    transform: none;
+    animation: none;
+  }
+  .btn-toolbar-pop:hover::after,
+  .btn-toolbar-pop:focus-visible::after,
+  .btn-mode-card:hover::after,
+  .btn-play-hero:hover::before,
+  .btn-play-hero:hover::after,
+  .btn-asm-cyber:hover::before,
+  .btn-asm-cyber:hover .asm-icon-wiggle {
+    animation: none;
+  }
+}
+
+/* Carved Wooden Progress Bar Trough (Refs 4 & 6) */
+.game-bar-track {
+  background: #431d07;
+  border: 2px solid #2b1103;
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.6);
+}
+
+.game-bar-fill-green {
+  background: linear-gradient(180deg, #a7f542 0%, #64c417 55%, #48970d 100%);
+  box-shadow: inset 0 2px 0 rgba(240, 255, 210, 0.65);
+}
+
+.game-bar-fill-gold {
+  background: linear-gradient(180deg, #ffe066 0%, #f59f14 60%, #d47404 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 250, 215, 0.7);
+}
+
+/* Glowing Port 199 LED inside steel plate */
+.led-glow {
+  text-shadow:
+    0 0 10px rgba(255, 196, 61, 0.85),
+    0 0 22px rgba(245, 128, 22, 0.55);
+}
+
+/* Sunburst rays overlay for Victory/Level Clear (Ref 7) */
+.sunburst-bg {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 224, 130, 0.14) 0deg 12deg,
+    transparent 12deg 24deg
   );
 }
 
-/* Glowing 7-segment LED look for Port 199 */
-.led-glow {
-  text-shadow: 0 0 10px rgba(244, 63, 94, 0.85), 0 0 22px rgba(244, 63, 94, 0.45);
-}
-
-.gold-glow {
-  text-shadow: 0 0 14px rgba(251, 191, 36, 0.75);
-}
-
-.cyan-glow {
-  text-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
-}
-
-@keyframes pulseSlow {
+@keyframes pulseCoin {
   0%, 100% {
-    transform: scale(1);
-    opacity: 0.95;
+    transform: scale(1) translateY(0);
   }
   50% {
-    transform: scale(1.08);
-    opacity: 1;
+    transform: scale(1.08) translateY(-2px);
   }
 }
 
 .animate-coin {
-  animation: pulseSlow 1.8s ease-in-out infinite;
+  animation: pulseCoin 1.7s ease-in-out infinite;
 }
 
 @keyframes portalSpin {
   0% {
-    transform: rotate(0deg) scale(0.95);
+    transform: rotate(0deg) scale(0.94);
   }
   50% {
-    transform: rotate(180deg) scale(1.06);
+    transform: rotate(180deg) scale(1.08);
   }
   100% {
-    transform: rotate(360deg) scale(0.95);
+    transform: rotate(360deg) scale(0.94);
   }
 }
 
 .animate-portal {
-  animation: portalSpin 3.2s linear infinite;
+  animation: portalSpin 3s linear infinite;
+}
+
+@keyframes floatSparkle {
+  0%, 100% {
+    transform: translateY(0) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-10px) scale(1.2);
+    opacity: 0.85;
+  }
+}
+
+.firefly-dot {
+  position: fixed;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(circle, #ffe47a 0%, rgba(255, 196, 56, 0) 70%);
+  animation: floatSparkle 4.5s ease-in-out infinite;
 }

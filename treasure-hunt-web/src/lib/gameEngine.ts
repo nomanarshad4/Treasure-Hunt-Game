@@ -35,12 +35,16 @@ export interface GameState {
   phase: ScreenPhase;
   mode: GameMode;
   playerName: string;
+  mapId: number;
+  mapName: string;
   map: string[]; // 35 bytes (5 rows x 7 cols)
   playerRow: number;
   playerCol: number;
   guardRow: number;
   guardCol: number;
   guardDir: 0 | 1;
+  guardAxis: "V" | "H";
+  guardLaneIndices: number[];
   movesLeft: number;
   livesLeft: number;
   level: 1 | 2 | 3;
@@ -49,7 +53,13 @@ export interface GameState {
   score: number;
   highScore: number;
   inventoryMask: number; // bit0=L1 Key, bit1=L2 Gem, bit2=L3 Master Key
-  torchMode: 0 | 1;
+  torchMode: 0 | 1; // 1 = dark fog-of-war active (core loop in all 3 modes)
+  flashLit: boolean; // true during brief Torch Flash full-map reveal
+  maxTorchUses: number; // CLASSIC: 3, SPEEDRUN: 2, TORCH: 1
+  torchUsesLeft: number;
+  undoUsesLeft: number; // max 1 use per run
+  pendingTorchShift: boolean; // triggers 1-tile entity shift on very next move
+  lastShiftCount: number;
   mimicIsTrap: 0 | 1;
   mimicScanned: boolean;
   undoStack: Array<{ row: number; col: number }>;
@@ -67,25 +77,98 @@ export interface GameState {
 
 export const MAP_ROWS = 5;
 export const MAP_COLS = 7;
+export const MAX_TORCH_USES = 3;
+export const MAX_UNDO_USES = 1;
+
+export function getMaxTorchUses(mode: GameMode): number {
+  if (mode === "TORCH") return 1;
+  if (mode === "SPEEDRUN") return 2;
+  return 3;
+}
 
 export const MAP_TEMPLATE: string[] = [
   "#", "#", "#", "#", "#", "#", "#",
   "#", "P", "@", "*", ".", ".", "G", // Note: Wait -> match treasure_hunt.asm exact 5x7!
 ];
 
-// Exact 5x7 MAP_TEMPLATE from treasure_hunt.asm:
-// Row 0: #######
-// Row 1: #P@*.G#
-// Row 2: #.#X#.#
-// Row 3: #*M@.T#
-// Row 4: #######
-export const EXACT_MAP_TEMPLATE: string[] = (
-  "#######" +
-  "#P@*.G#" +
-  "#.#X#.#" +
-  "#*M@.T#" +
-  "#######"
-).split("");
+export interface VaultMapDef {
+  id: number;
+  name: string;
+  template: string[];
+  guardAxis: "V" | "H";
+  guardDir: 0 | 1; // 0 = +1 (down/right), 1 = -1 (up/left)
+}
+
+// 5 distinct, guaranteed-solvable 5x7 Dungeon Vault Maps
+export const VAULT_MAPS: VaultMapDef[] = [
+  {
+    id: 1,
+    name: "Classic Catacomb",
+    template: (
+      "#######" +
+      "#P@*.G#" +
+      "#.#X#.#" +
+      "#*M@.T#" +
+      "#######"
+    ).split(""),
+    guardAxis: "V",
+    guardDir: 0, // (1,5) <-> (2,5)
+  },
+  {
+    id: 2,
+    name: "Mirror Crypt",
+    template: (
+      "#######" +
+      "#T..*@#"+
+      "#*G#.X#" +
+      "#.@M.P#" +
+      "#######"
+    ).split(""),
+    guardAxis: "V",
+    guardDir: 1, // (2,2) <-> (1,2)
+  },
+  {
+    id: 3,
+    name: "Twin Bridges",
+    template: (
+      "#######" +
+      "#*@.GT#" +
+      "#.#M#X#" +
+      "#P.*.@#" +
+      "#######"
+    ).split(""),
+    guardAxis: "H",
+    guardDir: 1, // (1,4) <-> (1,3)
+  },
+  {
+    id: 4,
+    name: "Crossroads Sanctum",
+    template: (
+      "#######" +
+      "#@.*.P#" +
+      "#G.#X.#" +
+      "#T.M*@#" +
+      "#######"
+    ).split(""),
+    guardAxis: "H",
+    guardDir: 0, // (2,1) <-> (2,2)
+  },
+  {
+    id: 5,
+    name: "Guardian's Gauntlet",
+    template: (
+      "#######" +
+      "#*...@#" +
+      "#P#G.T#" +
+      "#@X#M*#" +
+      "#######"
+    ).split(""),
+    guardAxis: "V",
+    guardDir: 1, // (2,3) <-> (1,3)
+  },
+];
+
+export const EXACT_MAP_TEMPLATE: string[] = VAULT_MAPS[0].template;
 
 export const CHEST_TEMPLATE = ["3", "7", "2", "9", "5", "1"];
 export const SECRET_CODE = ["4", "2", "7"];
@@ -109,23 +192,36 @@ export function getHunterRank(score: number): {
   color: string;
 } {
   if (score >= 700) {
-    return { title: "MASTER HUNTER", grade: "S", color: "text-amber-300" };
+    return { title: "MASTER HUNTER", grade: "S", color: "text-[#C66B00]" };
   }
   if (score >= 450) {
-    return { title: "GOLD EXPLORER", grade: "A", color: "text-yellow-300" };
+    return { title: "GOLD EXPLORER", grade: "A", color: "text-[#B54E08]" };
   }
   if (score >= 200) {
-    return { title: "SILVER SCOUT", grade: "B", color: "text-cyan-300" };
+    return { title: "SILVER SCOUT", grade: "B", color: "text-[#166BA8]" };
   }
-  return { title: "BRONZE ROOKIE", grade: "C", color: "text-orange-300" };
+  return { title: "BRONZE ROOKIE", grade: "C", color: "text-[#7A441F]" };
 }
 
-export function getManhattanRadar(row: number, col: number): {
+export function getManhattanRadar(
+  row: number,
+  col: number,
+  map?: string[]
+): {
   dist: number;
   label: "HOT!" | "WARM" | "COLD";
   detail: string;
 } {
-  const dist = Math.abs(row - 3) + Math.abs(col - 5);
+  let chestRow = 3;
+  let chestCol = 5;
+  if (map) {
+    const tIdx = map.indexOf("T");
+    if (tIdx !== -1) {
+      chestRow = Math.floor(tIdx / MAP_COLS);
+      chestCol = tIdx % MAP_COLS;
+    }
+  }
+  const dist = Math.abs(row - chestRow) + Math.abs(col - chestCol);
   if (dist <= 2) {
     return { dist, label: "HOT!", detail: `${dist} step${dist === 1 ? "" : "s"} from Chest` };
   }
@@ -148,7 +244,8 @@ function addScoreWithCombo(
 export function createInitialGame(
   playerName: string,
   mode: GameMode,
-  highScore = 0
+  highScore = 0,
+  excludeMapId?: number
 ): GameState {
   // Simulate INT 1Ah clock tick (DX)
   const clockTick = Date.now() & 0xffff;
@@ -162,8 +259,32 @@ export function createInitialGame(
   }
   const maxChestDigit = vaultChests.reduce((m, c) => (c > m ? c : m), vaultChests[0]);
 
-  const map = [...EXACT_MAP_TEMPLATE];
-  const torchMode: 0 | 1 = mode === "TORCH" ? 1 : 0;
+  // Pick a random dungeon layout (never repeating the immediately previous map)
+  const pool =
+    excludeMapId !== undefined
+      ? VAULT_MAPS.filter((m) => m.id !== excludeMapId)
+      : VAULT_MAPS;
+  const chosenMap = pool[Math.floor(Math.random() * pool.length)] ?? VAULT_MAPS[0];
+
+  const map = [...chosenMap.template];
+  const pIdx = map.indexOf("P");
+  const playerRow = pIdx !== -1 ? Math.floor(pIdx / MAP_COLS) : 1;
+  const playerCol = pIdx !== -1 ? pIdx % MAP_COLS : 1;
+
+  const gIdx = map.indexOf("G");
+  const guardRow = gIdx !== -1 ? Math.floor(gIdx / MAP_COLS) : 1;
+  const guardCol = gIdx !== -1 ? gIdx % MAP_COLS : 5;
+  const gStep = chosenMap.guardDir === 0 ? 1 : -1;
+  const gNextRow = chosenMap.guardAxis === "V" ? guardRow + gStep : guardRow;
+  const gNextCol = chosenMap.guardAxis === "H" ? guardCol + gStep : guardCol;
+  const guardLaneIndices = [
+    guardRow * MAP_COLS + guardCol,
+    gNextRow * MAP_COLS + gNextCol,
+  ];
+
+  // All 3 modes start in the dark (?) — Flash reveals the vault briefly!
+  const torchMode: 0 | 1 = 1;
+  const maxTorchUses = getMaxTorchUses(mode);
   const movesLeft = mode === "SPEEDRUN" ? 12 : 15;
   const comboStreak = mode === "SPEEDRUN" ? 2 : 0;
 
@@ -171,12 +292,16 @@ export function createInitialGame(
     phase: "LEVEL1",
     mode,
     playerName: playerName.trim() || "PLAYER",
+    mapId: chosenMap.id,
+    mapName: chosenMap.name,
     map,
-    playerRow: 1,
-    playerCol: 1,
-    guardRow: 1,
-    guardCol: 5,
-    guardDir: 0,
+    playerRow,
+    playerCol,
+    guardRow,
+    guardCol,
+    guardDir: chosenMap.guardDir,
+    guardAxis: chosenMap.guardAxis,
+    guardLaneIndices,
     movesLeft,
     livesLeft: 3,
     level: 1,
@@ -186,6 +311,12 @@ export function createInitialGame(
     highScore,
     inventoryMask: 0,
     torchMode,
+    flashLit: false,
+    maxTorchUses,
+    torchUsesLeft: maxTorchUses,
+    undoUsesLeft: MAX_UNDO_USES,
+    pendingTorchShift: false,
+    lastShiftCount: 0,
     mimicIsTrap,
     mimicScanned: false,
     undoStack: [],
@@ -196,27 +327,28 @@ export function createInitialGame(
     vaultInput: "",
     statusMessage:
       mode === "TORCH"
-        ? "TORCH MODE ACTIVE! Reach Chest T with Fog-of-War ON for +50 bonus."
+        ? `MAP #${chosenMap.id} (${chosenMap.name}) — HARDCORE DARK! Only 1 Flash — clear for +50 bonus!`
         : mode === "SPEEDRUN"
-        ? "SPEEDRUN MODE! 12 moves & Combo ×2 (SHL AX, 1) pre-charged!"
-        : "LEVEL 1 STARTED — Navigate to Chest T. Watch the Guard & Portals!",
+        ? `MAP #${chosenMap.id} (${chosenMap.name}) — SPEEDRUN! Dark vault, 12 moves, 2 Flashes & ×2 Combo!`
+        : `MAP #${chosenMap.id} (${chosenMap.name}) — Press [F] Flash (3 uses) to spot Chest T in the dark!`,
     statusTone: "info",
     cpu: {
-      lastCall: "INIT_GAME → INIT_RANDOM",
+      lastCall: `INIT_GAME → MAP_${chosenMap.id}`,
       execUs: 14,
-      ax: 0,
-      bx: (1 << 8) | 1,
+      ax: chosenMap.id,
+      bx: (playerRow << 8) | playerCol,
       cx: 35,
       dx: clockTick,
-      si: 8,
+      si: pIdx !== -1 ? pIdx : 8,
       sp: 0x0100,
       zf: mimicIsTrap === 0,
       cf: false,
       sf: false,
       of: false,
-      offset: 8,
+      offset: pIdx !== -1 ? pIdx : 8,
       tileByte: "P".charCodeAt(0),
       asmTrace: [
+        `MOV AL, ${chosenMap.id}             ; Map: ${chosenMap.name}`,
         "CALL COPY_ARRAY_BYTES ; 35B map",
         "INT 1Ah               ; clock seed",
         `AND AL, 01h           ; MIMIC=${mimicIsTrap}`,
@@ -235,51 +367,206 @@ function advanceGuard(state: GameState): {
 } {
   const map = [...state.map];
   const oldIdx = state.guardRow * MAP_COLS + state.guardCol;
-  if (map[oldIdx] === "G") map[oldIdx] = ".";
 
-  const nextRow = state.guardDir === 0 ? state.guardRow + 1 : state.guardRow - 1;
+  const step = state.guardDir === 0 ? 1 : -1;
+  const nextRow = state.guardAxis === "V" ? state.guardRow + step : state.guardRow;
+  const nextCol = state.guardAxis === "H" ? state.guardCol + step : state.guardCol;
   const nextDir: 0 | 1 = (state.guardDir ^ 1) as 0 | 1;
-  const newIdx = nextRow * MAP_COLS + state.guardCol;
+  const newIdx = nextRow * MAP_COLS + nextCol;
 
   if (map[newIdx] === "P") {
+    if (map[oldIdx] === "G") map[oldIdx] = ".";
     return {
       map,
       guardRow: nextRow,
-      guardCol: state.guardCol,
+      guardCol: nextCol,
       guardDir: nextDir,
       caughtPlayer: true,
     };
   }
+
+  // Never overwrite shifted Chest/Trap/Coin/Portal/Mystery/Wall tiles
+  if (map[newIdx] !== ".") {
+    return {
+      map,
+      guardRow: state.guardRow,
+      guardCol: state.guardCol,
+      guardDir: nextDir,
+      caughtPlayer: false,
+    };
+  }
+
+  if (map[oldIdx] === "G") map[oldIdx] = ".";
   map[newIdx] = "G";
   return {
     map,
     guardRow: nextRow,
-    guardCol: state.guardCol,
+    guardCol: nextCol,
     guardDir: nextDir,
     caughtPlayer: false,
   };
 }
 
-export function toggleTorch(state: GameState): GameState {
-  if (state.phase !== "LEVEL1") return state;
-  const nextTorch: 0 | 1 = (state.torchMode ^ 1) as 0 | 1;
+const SHIFTABLE_TILES = new Set(["T", "X", "*", "M", "@"]);
+const ORTHO_DIRS: ReadonlyArray<[number, number]> = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+
+/**
+ * Shifts Chest (T), Trap (X), Coins (*), Mystery Chest (M), and Portals (@)
+ * by exactly 1 adjacent empty gap box ('.'). Each entity moves at most 1 tile.
+ */
+function shiftEntitiesOneStep(
+  sourceMap: string[],
+  playerRow: number,
+  playerCol: number,
+  guardLaneIndices: number[]
+): { map: string[]; movedCount: number } {
+  const map = [...sourceMap];
+  const playerIdx = playerRow * MAP_COLS + playerCol;
+  const guardLane = new Set(guardLaneIndices);
+  const movedEntityDest = new Set<number>();
+  let movedCount = 0;
+
+  // Deterministic-feeling shuffle seeded by current time + tile layout
+  const shuffle = <T,>(arr: T[]): T[] => {
+    const out = [...arr];
+    for (let i = out.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+  };
+
+  // Two passes so entities initially boxed in by other items (like Trap 'X')
+  // can step 1 box into a gap opened by an adjacent item moving first.
+  // Always prioritize Chest 'T' first so it reliably shifts 1 box on every Flash!
+  for (let pass = 0; pass < 2; pass++) {
+    const chestIndices: number[] = [];
+    const otherIndices: number[] = [];
+    for (let idx = 0; idx < map.length; idx++) {
+      if (SHIFTABLE_TILES.has(map[idx]) && !movedEntityDest.has(idx)) {
+        if (map[idx] === "T") {
+          chestIndices.push(idx);
+        } else {
+          otherIndices.push(idx);
+        }
+      }
+    }
+
+    const orderedCandidates = [...chestIndices, ...shuffle(otherIndices)];
+
+    for (const idx of orderedCandidates) {
+      const symbol = map[idx];
+      if (!SHIFTABLE_TILES.has(symbol) || movedEntityDest.has(idx)) continue;
+
+      const r = Math.floor(idx / MAP_COLS);
+      const c = idx % MAP_COLS;
+      const openNeighbors: number[] = [];
+
+      for (const [dr, dc] of shuffle([...ORTHO_DIRS])) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr <= 0 || nr >= MAP_ROWS - 1 || nc <= 0 || nc >= MAP_COLS - 1) {
+          continue;
+        }
+        const nIdx = nr * MAP_COLS + nc;
+        if (nIdx !== playerIdx && map[nIdx] === ".") {
+          openNeighbors.push(nIdx);
+        }
+      }
+
+      if (openNeighbors.length === 0) continue;
+
+      // Prefer keeping Chest 'T' outside the Guard's patrol lane if another open box exists
+      let chosen = openNeighbors[0];
+      if (symbol === "T") {
+        const safeOption = openNeighbors.find((nIdx) => !guardLane.has(nIdx));
+        if (safeOption !== undefined) chosen = safeOption;
+      }
+
+      map[chosen] = symbol;
+      map[idx] = ".";
+      movedEntityDest.add(chosen);
+      movedCount += 1;
+    }
+  }
+
+  return { map, movedCount };
+}
+
+export function expireTorchFlash(state: GameState): GameState {
+  if (!state.flashLit) return state;
   return {
     ...state,
-    torchMode: nextTorch,
-    statusMessage: nextTorch
-      ? "TORCH FOG ON! Distant tiles hidden as '?' (+50 clear bonus)."
-      : "TORCH FOG OFF — Full vault visibility restored.",
+    flashLit: false,
+    statusMessage: state.pendingTorchShift
+      ? "Darkness returned! Take your next step — Chest & items will shift 1 box!"
+      : "Darkness returned! Follow your Compass Radar.",
     statusTone: "info",
-    cpu: {
-      ...state.cpu,
-      lastCall: "L1_TOGGLE_TORCH",
-      execUs: 6,
-      ax: nextTorch,
-      zf: nextTorch === 0,
-      asmTrace: [
-        "XOR TORCH_MODE, 1     ; bitwise toggle",
-        "CALL PLAY_BEEP        ; ASCII 07h BEL",
-      ],
+  };
+}
+
+export function toggleTorch(state: GameState): { next: GameState; used: boolean } {
+  if (state.phase !== "LEVEL1") return { next: state, used: false };
+  if (state.flashLit) {
+    return {
+      used: false,
+      next: {
+        ...state,
+        statusMessage: "Torch Flash is already lighting the dungeon! Memorize & move!",
+        statusTone: "info",
+      },
+    };
+  }
+  if (state.torchUsesLeft <= 0) {
+    return {
+      used: false,
+      next: {
+        ...state,
+        statusMessage: `NO FLASHES LEFT (0/${state.maxTorchUses})! Rely on your 3×3 lantern & Compass Radar.`,
+        statusTone: "warn",
+        cpu: {
+          ...state.cpu,
+          lastCall: "L1_TORCH_FLASH (EMPTY)",
+          execUs: 5,
+          ax: 0,
+          zf: true,
+          asmTrace: [
+            "CMP FLASH_USES_LEFT, 0 ; ZF=1 empty",
+            "JE L1_FLASH_DENIED",
+          ],
+        },
+      },
+    };
+  }
+
+  const torchUsesLeft = state.torchUsesLeft - 1;
+  return {
+    used: true,
+    next: {
+      ...state,
+      flashLit: true,
+      torchUsesLeft,
+      pendingTorchShift: true,
+      statusMessage: `TORCH FLASH! (${torchUsesLeft}/${state.maxTorchUses} left) — Memorize fast! Chest & items shift 1 box on your next move!`,
+      statusTone: "warn",
+      cpu: {
+        ...state.cpu,
+        lastCall: "L1_TORCH_FLASH",
+        execUs: 7,
+        ax: 1,
+        cx: torchUsesLeft,
+        zf: torchUsesLeft === 0,
+        asmTrace: [
+          `DEC FLASH_USES_LEFT   ; ${torchUsesLeft}/${state.maxTorchUses} left`,
+          "MOV FLASH_LIT, 1      ; brief reveal",
+          "MOV SHIFT_ARMED, 1    ; shift 1 box next step!",
+        ],
+      },
     },
   };
 }
@@ -321,6 +608,27 @@ export function scanMimic(state: GameState): GameState {
 
 export function undoLastMove(state: GameState): { next: GameState; didUndo: boolean } {
   if (state.phase !== "LEVEL1") return { next: state, didUndo: false };
+  if (state.undoUsesLeft <= 0) {
+    return {
+      didUndo: false,
+      next: {
+        ...state,
+        statusMessage: `UNDO LIMIT REACHED! You can only undo ${MAX_UNDO_USES} time per run (0/${MAX_UNDO_USES} left).`,
+        statusTone: "warn",
+        cpu: {
+          ...state.cpu,
+          lastCall: "DO_UNDO (LIMIT)",
+          execUs: 5,
+          ax: 0,
+          zf: true,
+          asmTrace: [
+            "CMP UNDO_USES_LEFT, 0 ; ZF=1 max 1 undo",
+            "JE DO_UNDO_DENIED",
+          ],
+        },
+      },
+    };
+  }
   if (state.undoStack.length === 0) {
     return {
       didUndo: false,
@@ -348,9 +656,14 @@ export function undoLastMove(state: GameState): { next: GameState; didUndo: bool
   const prev = stack.pop()!;
   const map = [...state.map];
   const curIdx = state.playerRow * MAP_COLS + state.playerCol;
-  map[curIdx] = ".";
   const prevIdx = prev.row * MAP_COLS + prev.col;
+
+  // If a shifted entity moved onto the player's previous tile, nudge it to curIdx
+  const displacedTile = map[prevIdx];
+  map[curIdx] = SHIFTABLE_TILES.has(displacedTile) ? displacedTile : ".";
   map[prevIdx] = "P";
+
+  const undoUsesLeft = state.undoUsesLeft - 1;
 
   return {
     didUndo: true,
@@ -360,7 +673,8 @@ export function undoLastMove(state: GameState): { next: GameState; didUndo: bool
       playerRow: prev.row,
       playerCol: prev.col,
       undoStack: stack,
-      statusMessage: `LIFO Undo! Stepped back to (${prev.row}, ${prev.col}).`,
+      undoUsesLeft,
+      statusMessage: `LIFO Undo used! Stepped back to (${prev.row}, ${prev.col}). (${undoUsesLeft}/${MAX_UNDO_USES} undo left)`,
       statusTone: "info",
       cpu: {
         ...state.cpu,
@@ -368,11 +682,13 @@ export function undoLastMove(state: GameState): { next: GameState; didUndo: bool
         execUs: 11,
         ax: (prev.row << 8) | prev.col,
         bx: stack.length * 2,
+        cx: undoUsesLeft,
         si: prevIdx,
         offset: prevIdx,
         tileByte: "P".charCodeAt(0),
-        zf: false,
+        zf: undoUsesLeft === 0,
         asmTrace: [
+          "DEC UNDO_USES_LEFT    ; 1 undo max",
           "SUB UNDO_SP, 2        ; WORD stride -2",
           "MOV AX, [BX+SI]       ; pop (row,col)",
           "MOV BYTE PTR [SI], 'P'",
@@ -430,11 +746,32 @@ export function movePlayerLevel1(
   const oldIdx = state.playerRow * MAP_COLS + state.playerCol;
   map[oldIdx] = ".";
 
-  // Portal Warp ('@') without overwriting '@'
+  // Portal Warp ('@') without overwriting '@' or any shifted item
   if (tile === "@") {
-    const warpRow = targetRow === 1 ? 3 : 1;
-    const warpCol = targetRow === 1 ? 4 : 1;
-    const warpIdx = warpRow * MAP_COLS + warpCol;
+    // Dynamically find the paired portal '@' and pick an open adjacent gap cell
+    let warpIdx = -1;
+    const otherPortalIdx = map.findIndex((t, i) => t === "@" && i !== targetIdx);
+    if (otherPortalIdx !== -1) {
+      const pr = Math.floor(otherPortalIdx / MAP_COLS);
+      const pc = otherPortalIdx % MAP_COLS;
+      for (const [dr2, dc2] of ORTHO_DIRS) {
+        const nr = pr + dr2;
+        const nc = pc + dc2;
+        const cand = nr * MAP_COLS + nc;
+        if (nr > 0 && nr < MAP_ROWS - 1 && nc > 0 && nc < MAP_COLS - 1 && map[cand] === ".") {
+          warpIdx = cand;
+          break;
+        }
+      }
+    }
+    if (warpIdx === -1) {
+      const fallbackIdx = (targetRow === 1 ? 3 : 1) * MAP_COLS + (targetRow === 1 ? 4 : 1);
+      warpIdx = map[fallbackIdx] === "." ? fallbackIdx : map.indexOf(".");
+      if (warpIdx === -1) warpIdx = oldIdx;
+    }
+
+    const warpRow = Math.floor(warpIdx / MAP_COLS);
+    const warpCol = warpIdx % MAP_COLS;
     map[warpIdx] = "P";
     const baseState: GameState = {
       ...state,
@@ -449,36 +786,64 @@ export function movePlayerLevel1(
     const streakAfter = guard.caughtPlayer ? 0 : state.comboStreak;
     const lost = livesAfter <= 0 || movesLeft <= 0;
 
+    let finalMap = guard.map;
+    let shiftedCount = 0;
+    let pendingTorchShift = state.pendingTorchShift;
+    const trace = [
+      "CMP DL, '@'           ; portal detected",
+      `MOV PLAYER_ROW, ${warpRow}     ; warp coords`,
+      "CALL MOVE_GUARD       ; XOR GUARD_DIR, 1",
+    ];
+    if (pendingTorchShift && !lost) {
+      const shifted = shiftEntitiesOneStep(
+        finalMap,
+        warpRow,
+        warpCol,
+        state.guardLaneIndices
+      );
+      finalMap = shifted.map;
+      shiftedCount = shifted.movedCount;
+      pendingTorchShift = false;
+      trace.push(`CALL SHIFT_VAULT_1STEP ; ${shiftedCount} moved`);
+    }
+
+    const baseMsg = guard.caughtPlayer
+      ? "PORTAL WARP — but the Guard ambushed you (-1 life)!"
+      : `PORTAL WARP! Teleported (${targetRow},${targetCol}) → (${warpRow},${warpCol})!`;
+
     return {
       sfx: guard.caughtPlayer ? "trap" : "portal",
       next: {
         ...baseState,
-        map: guard.map,
+        map: finalMap,
+        flashLit: false,
         guardRow: guard.guardRow,
         guardCol: guard.guardCol,
         guardDir: guard.guardDir,
         livesLeft: livesAfter,
         comboStreak: streakAfter,
+        pendingTorchShift,
+        lastShiftCount: shiftedCount,
         phase: lost ? "GAMEOVER" : "LEVEL1",
         highScore: Math.max(state.highScore, state.score),
-        statusMessage: guard.caughtPlayer
-          ? "PORTAL WARP — but the Guard ambushed you (-1 life)!"
-          : `PORTAL WARP! Teleported (${targetRow},${targetCol}) → (${warpRow},${warpCol})!`,
+        statusMessage:
+          shiftedCount > 0
+            ? `${baseMsg} ⚡ Torch tremor shifted ${shiftedCount} vault items 1 box!`
+            : baseMsg,
         statusTone: guard.caughtPlayer ? "danger" : "good",
         cpu: {
           ...state.cpu,
-          lastCall: "L1_PORTAL_WARP → MOVE_GUARD",
+          lastCall:
+            shiftedCount > 0
+              ? "L1_PORTAL_WARP → SHIFT_VAULT_1STEP"
+              : "L1_PORTAL_WARP → MOVE_GUARD",
           execUs: 13,
           bx: (warpRow << 8) | warpCol,
           si: warpIdx,
           offset: warpIdx,
           tileByte: "@".charCodeAt(0),
           zf: false,
-          asmTrace: [
-            "CMP DL, '@'           ; portal detected",
-            `MOV PLAYER_ROW, ${warpRow}     ; warp coords`,
-            "CALL MOVE_GUARD       ; XOR GUARD_DIR, 1",
-          ],
+          asmTrace: trace,
         },
       },
     };
@@ -575,7 +940,7 @@ export function movePlayerLevel1(
     inventoryMask |= 0b00000001;
     treasuresFound += 1;
     comboStreak += 1;
-    const baseBonus = 100 + movesLeft * 5 + (state.torchMode === 1 ? 50 : 0);
+    const baseBonus = 100 + movesLeft * 5 + (state.mode === "TORCH" ? 50 : 0);
     const res = addScoreWithCombo(score, baseBonus, comboStreak);
     score = res.newScore;
     highScore = Math.max(highScore, score);
@@ -597,6 +962,7 @@ export function movePlayerLevel1(
         ...state,
         phase,
         map,
+        flashLit: false,
         playerRow: targetRow,
         playerCol: targetCol,
         movesLeft,
@@ -663,12 +1029,36 @@ export function movePlayerLevel1(
     statusTone = "danger";
   }
 
+  // Trigger 1-box shift of Chest, Trap & items on the very next step after Torch use
+  let shiftedCount = 0;
+  let pendingTorchShift = state.pendingTorchShift;
+  if (pendingTorchShift && phase === "LEVEL1") {
+    const shifted = shiftEntitiesOneStep(
+      finalMap,
+      targetRow,
+      targetCol,
+      state.guardLaneIndices
+    );
+    finalMap = shifted.map;
+    shiftedCount = shifted.movedCount;
+    pendingTorchShift = false;
+    if (shiftedCount > 0) {
+      statusMessage = `${statusMessage} ⚡ Torch shift moved ${shiftedCount} vault items 1 box!`;
+      lastCall = `${lastCall} → SHIFT_VAULT_1STEP`;
+      asmTrace = [
+        ...asmTrace,
+        `CALL SHIFT_VAULT_1STEP ; ${shiftedCount} shifted 1 box`,
+      ];
+    }
+  }
+
   return {
     sfx,
     next: {
       ...state,
       phase,
       map: finalMap,
+      flashLit: false,
       playerRow: targetRow,
       playerCol: targetCol,
       guardRow,
@@ -682,6 +1072,8 @@ export function movePlayerLevel1(
       highScore,
       inventoryMask,
       undoStack,
+      pendingTorchShift,
+      lastShiftCount: shiftedCount,
       statusMessage,
       statusTone,
       cpu: {

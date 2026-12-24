@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
-import { Press_Start_2P, JetBrains_Mono, Inter } from "next/font/google";
+import { Lilita_One, Fredoka, JetBrains_Mono, Barlow_Condensed, Anton } from "next/font/google";
 import "./globals.css";
 
-const pressStart = Press_Start_2P({
-  weight: "400",
+const lilitaOne = Lilita_One({
   subsets: ["latin"],
-  variable: "--font-arcade",
+  weight: "400",
+  variable: "--font-game",
+});
+
+const fredoka = Fredoka({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-sans",
 });
 
 const jetbrains = JetBrains_Mono({
@@ -13,15 +19,23 @@ const jetbrains = JetBrains_Mono({
   variable: "--font-mono",
 });
 
-const inter = Inter({
+const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
-  variable: "--font-sans",
+  weight: "900",
+  style: "italic",
+  variable: "--font-ribbon",
+});
+
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-headline",
 });
 
 export const metadata: Metadata = {
-  title: "Treasure Hunt 8086 — Interactive Assembly Arcade Game",
+  title: "Treasure Hunt 8086 — Adventure Maze & Vault Game",
   description:
-    "Retro 8086 Assembly Treasure Hunt arcade game with live CPU register/flag inspector, virtual Port 199 LED display, Fog-of-War Torch, LIFO Undo, Patrolling Guard, Portals, and Bitwise Vault Locks.",
+    "2D Adventure Treasure Hunt 8086 Assembly game with wooden & stone game UI, live 8086 CPU register/flag inspector, virtual Port 199 LED, Fog-of-War Torch, LIFO Undo, Patrolling Guard, Portals, and Bitwise Vault Locks.",
 };
 
 export default function RootLayout({
@@ -32,9 +46,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${pressStart.variable} ${jetbrains.variable} ${inter.variable} dark`}
+      className={`${lilitaOne.variable} ${fredoka.variable} ${jetbrains.variable} ${barlowCondensed.variable} ${anton.variable}`}
     >
-      <body className="min-h-screen bg-[#070914] text-slate-100 antialiased selection:bg-amber-400/30 selection:text-amber-200">
+      <body className="min-h-screen bg-[#331E14] text-[#FFF8E7] antialiased selection:bg-[#FFB81C]/40 selection:text-[#3A1905]">
         {children}
       </body>
     </html>

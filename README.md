@@ -1,107 +1,82 @@
-# Treasure Hunt 8086 — Interactive Assembly Arcade Game
+# Treasure Hunt 8086
 
-Interactive 3-level treasure-hunting game and live 8086 CPU telemetry studio for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)**—pairing a complete 16-bit 8086 Assembly implementation (EMU8086) with a retro arcade web GUI, real-time register/flag inspector, and virtual Port `199` 7-segment LED display.
+Interactive 3-level dungeon puzzle & treasure-hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)**—pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden-and-stone adventure web GUI, live register/flag inspector, and virtual Port `199` LED display.
 
-Built with **16-bit 8086 Assembly (EMU8086)**, **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS 4**, deployed to **Vercel**.
+Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS 4**, deployed on **Vercel**.
 
----
-
-## Live Demo
-
-- **Web Arcade GUI:** [https://treasure-hunt-web-mu.vercel.app/](https://treasure-hunt-web-mu.vercel.app/)
-- **16-bit 8086 Assembly Source:** [`treasure_hunt.asm`](./treasure_hunt.asm) *(also viewable and downloadable directly inside the web app)*
+<p align="center">
+  <img src="docs/screenshots/menu.png" alt="Treasure Hunt 8086 start screen and 8086 Engine Inspector" width="100%" />
+</p>
 
 ---
 
-## Gameplay & Levels
+## Preview
 
-| Stage | Module | Gameplay Mechanics |
-| :--- | :--- | :--- |
-| **Level 1** | **The Hidden Vault Maze** (`PLAY_LEVEL1`) | Navigate a 5×7 dungeon grid (`W/A/S/D` or D-Pad/swipe) within 15 moves and 3 lives. Collect Gold Coins (`*`), warp across paired Portals (`@`), dodge the patrolling Guard (`G`) and Traps (`X`), scan or gamble on the Mystery/Mimic Chest (`M`), toggle Torch Fog-of-War (`F`), undo steps via LIFO stack (`U`), and reach Chest `T`. |
-| **Level 2** | **Ancient Cipher Lockbox** (`PLAY_LEVEL2`) | Unlock the vault gate by solving 2 live bitwise logic puzzles computed dynamically in 8086 registers: an `AND` bitmask lock (`1010b AND 1100b`) and an `XOR` cipher lock (`0111b XOR 0010b`) within 3 attempts. |
-| **Level 3** | **The Guardian's Vault** (`PLAY_LEVEL3`) | **Stage A:** Locate the Master Key inside 6 clock-rotated chests (`INT 1Ah`) using dynamic max-finding and linear search (`FFh` sentinel). **Stage B:** Crack the final 3-digit vault combination (`427`) within 3 attempts to claim the Grand Treasure and earn an **S / A / B / C Hunter Rank**. |
+### Dark Maze & Torch Flash (`Level 1`)
+
+| Fog-of-War Start (`?`) | Torch Flash Reveal (`[F]`) |
+| :---: | :---: |
+| <img src="docs/screenshots/level1-dark.png" alt="Dark maze with 3x3 hero lantern" width="100%" /> | <img src="docs/screenshots/level1-flash.png" alt="Torch Flash illuminating the 5x7 dungeon" width="100%" /> |
+
+### In-App 8086 Assembly Viewer
+
+<p align="center">
+  <img src="docs/screenshots/asm-viewer.png" alt="Built-in 16-bit 8086 .ASM source viewer" width="100%" />
+</p>
 
 ---
 
-## Core & Niche 8086 Features
+## Game Modes & Levels
 
-Every mechanic strictly implements CS226 Theory & CS226L Lab teachings—no external assembly libraries, no signed `JG`/`JL` jumps, and 100% balanced stack frames:
+### 3 Difficulty Modes
+- **CLASSIC** — `15` moves · `3` Torch Flashes · standard scoring
+- **TORCH** — `15` moves · `1` Torch Flash · `+50` bonus on clear
+- **SPEEDRUN** — `12` moves · `2` Torch Flashes · `×2` combo (`SHL AX, 1`) active from move 1
 
-| Feature | 8086 Implementation | COAL Concept Demonstrated |
-| :--- | :--- | :--- |
-| **Live 8086 Engine Inspector** | Web GUI mirrors `AX–SP`, `ZF/CF/SF/OF`, `OFFSET`, `RELIC MASK` & `.ASM` trace | Registers, Status Flags, Memory Addressing |
-| **Virtual 7-Segment LED** | `OUT 199, AX` + `#start=led_display.exe#` | Hardware I/O Port Interfacing |
-| **Colorized 5×7 Maze** | `PRINT_COLOR_CHAR` (`INT 10h`) + `TILE_CHARS`/`TILE_COLORS` table | 8-bit Attribute Nibbles & `[BX+SI]` Lookup |
-| **Torch Fog-of-War (`F`)** | `XOR TORCH_MODE, 1` (`+50` clear bonus) | Bitwise Toggle & Unsigned `JA`/`JBE` Bounds |
-| **Hot / Warm / Cold Radar** | `SHOW_RADAR` + `ABS_DIFF` (`\|r-3\| + \|c-5\|`) | Unsigned Subtraction via `JAE`/`XCHG`/`SUB` |
-| **LIFO Undo Stack (`U`)** | `UNDO_STACK DW 16 DUP(0)` (`PUSH_UNDO` / `DO_UNDO`) | Software LIFO Stack & WORD Stride (`±2`) |
-| **8-Bit Binary Relics** | `PRINT_BIN8` (`SHL BL, 1` + `JC` + `CX=8, LOOP`) | Carry Flag (`CF`) Bit Shifting & Binary Output |
-| **Patrolling Guard (`G`)** | `MOVE_GUARD` (`XOR GUARD_DIR, 1` between `(1,5) ↔ (2,5)`) | Bitwise Direction Flip & Collision Detection |
-| **Paired Portals (`@`)** | `L1_PORTAL_WARP` (`(1,2) → (3,4)` and `(3,3) → (1,1)`) | Direct Memory & Register Indirect `[SI]` Updates |
-| **Randomized Runs** | `INIT_RANDOM` via BIOS `INT 1Ah` clock tick (`DX`) | Runtime Entropy & Non-Hardcoded Array Search |
-| **Mystery / Mimic (`M`) + Scan (`E`)** | `AND AL, 00000001b` (`ZF` flag test) | Bit Masking & Risk-Reward Resource Tradeoff |
-| **Combo Multiplier & Rank** | `ADD_SCORE_STACK` (`[BP+4]`, `SHL AX, 1`, `ADD SP, 2`), `PRINT_RANK` | Stack Parameter Passing & Shift Multiplication |
+### 3 Playable Levels
+
+| Level | Objective |
+| :--- | :--- |
+| **Level 1 · Dungeon Maze** | Navigate 5 rotating 5×7 maps (`W/A/S/D`, D-Pad, or swipe) in the dark. Use **Flash (`F`)** to briefly reveal the vault (shifting Chest `T` & items 1 box on your next step), **Undo (`U`)** once via LIFO stack, **Scan (`E`)** the Mystery/Mimic Chest `M`, warp through Portals `@`, and dodge Guard `G` & Traps `X`. |
+| **Level 2 · Cipher Lock** | Solve two 8086 bitwise puzzles (`AND` bitmask & `XOR` cipher) within 3 attempts. |
+| **Level 3 · Guardian Vault** | Locate the max-value chest across 6 clock-rotated chests (`INT 1Ah`), then enter the 3-digit vault code to earn an **S / A / B / C Hunter Rank**. |
 
 ---
 
 ## Stack
 
-- **Assembly Core:** 16-bit x86 / 8086 Multi-Segment EXE (`data`, `stack`, `code` segments) for **EMU8086** & **EMU8086 Lab Studio** — 33 modular procedures, 992 instructions, 0 static errors
-- **Web Framework:** Next.js 15 (`15.5.31` App Router, static prerendered output)
-- **UI & Styling:** React 19, TypeScript (strict), Tailwind CSS 4, Lucide icons, custom CRT scanlines & LED glow tokens in `treasure-hunt-web/src/app/globals.css`
-- **Typography:** Press Start 2P (`--font-arcade`), JetBrains Mono (`--font-mono`), and Inter (`--font-sans`) via `next/font/google`
-- **Audio & Persistence:** Zero-dependency Web Audio API 8-bit chiptune synthesizer (`sfx.ts`) + `localStorage` mode-filtered leaderboard
+- **Assembly Core:** 16-bit x86 / 8086 (`Code.asm`) for **EMU8086** — `INT 10h` color text mode, `INT 1Ah` clock entropy, `INT 21h` I/O & `07h` audio beep, and `OUT 199, AX` virtual 7-segment LED
+- **Web Framework:** Next.js 15 App Router, React 19, TypeScript (strict)
+- **Styling & Icons:** Tailwind CSS 4, custom wooden/parchment/steel CSS tokens (`globals.css`), `lucide-react`, custom inline SVGs
+- **Typography:** `Lilita One`, `Fredoka`, `Anton`, `Barlow Condensed`, and `JetBrains Mono` via `next/font/google`
+- **Audio & Storage:** Zero-dependency Web Audio API chiptune & UI sound synthesizer (`sfx.ts`) + `localStorage` leaderboard
 - **Deployment:** Vercel ([treasure-hunt-web-mu.vercel.app](https://treasure-hunt-web-mu.vercel.app/))
 
 ---
 
-## Architecture & Modules
+## Local Development
 
-| Module / File | Purpose |
-| :--- | :--- |
-| `treasure_hunt.asm` | Complete 16-bit 8086 Assembly game (Menu, Levels 1–3, Guard, Portals, Mimic/Scan, Torch Fog, Radar, LIFO Undo, Binary Relics, Port `199` LED) |
-| `Game_Architecture_and_Viva_Guide.md` | Viva Q&A, demo playthrough cheat sheet, and CS226/CS226L concept-to-procedure mapping |
-| `treasure-hunt-web/src/lib/gameEngine.ts` | 1:1 TypeScript state engine mirroring every 8086 procedure, register, flag, and memory offset |
-| `treasure-hunt-web/src/components/TreasureHuntArcade.tsx` | Interactive arcade cabinet UI (Start screen, 3 modes, 5×7 animated grid, D-Pad + mobile swipe, Bitwise & Vault keypads, `.ASM` modal) |
-| `treasure-hunt-web/src/components/EngineInspector.tsx` | Live 8086 Engine Inspector sidebar (Port `199` LED, `AX–SP`, `ZF/CF/SF/OF`, `B0..B5` bit flags, live assembly trace, Leaderboard, Scoring Guide) |
-| `treasure-hunt-web/src/lib/sfx.ts` | Web Audio API 8-bit synthesizer mirroring EMU8086 ASCII `07h` (`BEL`) audio cues |
+### Web App (`treasure-hunt-web/`)
 
----
-
-## Running Locally
-
-### Option A — 16-bit 8086 Assembly (EMU8086)
-
-1. Open **EMU8086** or **EMU8086 Lab Studio**.
-2. Open [`treasure_hunt.asm`](./treasure_hunt.asm) directly (or clear the editor with `Ctrl+A` → `Delete` before pasting so no `org 100h` COM header remains).
-3. Click **Emulate → Run** — both the console window and the **Virtual LED Display (Port 199)** launch automatically.
-
-### Option B — Next.js Arcade Web GUI
-
-#### Prerequisites
-- Node.js 20+
-- npm 10+
-
-#### 1. Install dependencies
 ```bash
 cd treasure-hunt-web
 npm install
-```
-
-#### 2. Run the dev server
-```bash
 npm run dev
 ```
+
 Open [http://localhost:3000](http://localhost:3000).
 
-#### Scripts (`treasure-hunt-web/`)
-
-| Command | Action |
+| Script | Action |
 | :--- | :--- |
 | `npm run dev` | Starts Next.js development server on port `3000` |
 | `npm run build` | Builds and statically prerenders the production bundle |
-| `npm run start` | Serves the compiled production build locally |
+| `npm run start` | Serves the production build locally |
 | `npm run lint` | Runs Next.js ESLint checks |
+
+### 8086 Assembly (`Code.asm`)
+
+1. Open **EMU8086** (or **EMU8086 Lab Studio**).
+2. Load [`Code.asm`](./Code.asm) and click **Emulate → Run** to launch the console game and virtual Port `199` LED display.
 
 ---
 
@@ -109,46 +84,22 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ```text
 .
-├── README.md                                  # Project overview, feature map, and setup guide
-├── treasure_hunt.asm                          # Complete 16-bit 8086 Assembly game (EMU8086 EXE)
-├── Game_Architecture_and_Viva_Guide.md        # Architecture breakdown, demo guide, and Viva Q&A
-└── treasure-hunt-web/                         # Next.js 15 Retro Arcade Web GUI
-    ├── public/
-    │   └── treasure_hunt.asm                  # Bundled 8086 source for in-app viewer & download
-    ├── src/
-    │   ├── app/
-    │   │   ├── layout.tsx                     # Root layout, Press Start 2P / JetBrains Mono fonts
-    │   │   ├── page.tsx                       # Main arcade entry point
-    │   │   └── globals.css                    # Tailwind 4 theme, CRT scanlines, LED & tile effects
-    │   ├── components/
-    │   │   ├── TreasureHuntArcade.tsx         # Full 3-level playable arcade cabinet + controls
-    │   │   └── EngineInspector.tsx            # Live 8086 CPU/Flag/Port 199 Inspector + Leaderboard
-    │   └── lib/
-    │       ├── gameEngine.ts                  # Exact 8086 logic & register telemetry mirror
-    │       └── sfx.ts                         # Retro 8-bit Web Audio sound synthesizer
-    ├── deploy-to-vercel.bat                   # One-click Windows Vercel production deploy helper
-    ├── next.config.ts                         # Next.js configuration
-    ├── postcss.config.mjs                     # Tailwind CSS 4 PostCSS plugin
-    ├── tsconfig.json                          # Strict TypeScript config
-    └── package.json                           # Dependencies and npm scripts
+├── Code.asm                               # 16-bit 8086 Assembly game (EMU8086 EXE)
+├── Game_Architecture_and_Viva_Guide.md    # Architecture notes and Viva Q&A
+├── docs/screenshots/                      # Live site screenshots used in README.md
+└── treasure-hunt-web/                     # Next.js 15 web app
+    ├── public/treasure_hunt.asm           # Bundled .ASM source for in-app viewer
+    └── src/
+        ├── app/                           # Layout, page entry, and game CSS theme
+        ├── components/                    # Playable board + live 8086 Engine Inspector
+        └── lib/                           # 8086 state mirror (gameEngine.ts) & Web Audio (sfx.ts)
 ```
-
----
-
-## Where to Edit Content
-
-- **8086 Assembly Gameplay & Maps:** `treasure_hunt.asm` *(copy updated file to `treasure-hunt-web/public/treasure_hunt.asm` to keep the in-app viewer synced)*
-- **Web Game Logic & CPU Trace:** `treasure-hunt-web/src/lib/gameEngine.ts`
-- **Arcade Cabinet UI & Controls:** `treasure-hunt-web/src/components/TreasureHuntArcade.tsx`
-- **8086 Inspector, Leaderboard & Scoring:** `treasure-hunt-web/src/components/EngineInspector.tsx`
-- **Sound Effects:** `treasure-hunt-web/src/lib/sfx.ts`
-- **CRT Scanlines, Colors & Animations:** `treasure-hunt-web/src/app/globals.css`
 
 ---
 
 ## Deployment
 
-Deployed live on **Vercel** at **[treasure-hunt-web-mu.vercel.app](https://treasure-hunt-web-mu.vercel.app/)**.
+Live on **Vercel** at **[treasure-hunt-web-mu.vercel.app](https://treasure-hunt-web-mu.vercel.app/)**.
 
 - **Root Directory:** `treasure-hunt-web`
 - **Framework Preset:** Next.js
@@ -156,6 +107,6 @@ Deployed live on **Vercel** at **[treasure-hunt-web-mu.vercel.app](https://treas
 
 ---
 
-## Academic Context
+## Context
 
-Developed for **CS226 / CS226L — Computer Organization & Assembly Language (Semester Project CCP)**, BSCS Fall 2026, **NASTP Institute of Information Technology (NIIT)**.
+Built for **CS226 / CS226L — Computer Organization & Assembly Language (Semester Project CCP)**, BSCS Fall 2026, **NASTP Institute of Information Technology (NIIT)**.
