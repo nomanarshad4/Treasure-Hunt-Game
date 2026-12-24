@@ -1,6 +1,6 @@
 # Treasure Hunt 8086
 
-Interactive 3-level dungeon puzzle & treasure-hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)**—pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden and stone adventure web GUI, live register/flag inspector, and virtual Port `199` LED display.
+Interactive 3-level dungeon puzzle & treasure hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)** pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden and stone adventure web GUI, live register/flag inspector, and virtual Port `199` LED display.
 
 Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS 4**, deployed on **Vercel**.
 
@@ -14,11 +14,11 @@ Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, 
 
 ### Dark Maze & Torch Flash (`Level 1`)
 
-| Fog-of-War Start (`?`) | Torch Flash Reveal (`[F]`) |
+| Fog of War Start (`?`) | Torch Flash Reveal (`[F]`) |
 | :---: | :---: |
 | <img src="docs/screenshots/level1-dark.png" alt="Dark maze with 3x3 hero lantern" width="100%" /> | <img src="docs/screenshots/level1-flash.png" alt="Torch Flash illuminating the 5x7 dungeon" width="100%" /> |
 
-### In-App 8086 Assembly Viewer
+### In App 8086 Assembly Viewer
 
 <p align="center">
   <img src="docs/screenshots/asm-viewer.png" alt="Built-in 16-bit 8086 .ASM source viewer" width="100%" />
