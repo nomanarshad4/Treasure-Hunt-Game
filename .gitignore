@@ -15,8 +15,14 @@ next-env.d.ts
 *.symbol
 *.lst
 
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # OS & Logs
 .DS_Store
 Thumbs.db
 npm-debug.log*
-.env*.local

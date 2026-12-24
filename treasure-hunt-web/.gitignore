@@ -10,11 +10,16 @@
 # production
 /build
 
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
 # misc
 .DS_Store
-*.pem
 npm-debug.log*
-.env*.local
 .vercel
 *.tsbuildinfo
 next-env.d.ts
