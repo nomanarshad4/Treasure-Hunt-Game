@@ -46,10 +46,10 @@ Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, 
 ## Stack
 
 - **Assembly Core:** 16-bit x86 / 8086 (`Code.asm`) for **EMU8086** — `INT 10h` color text mode, `INT 1Ah` clock entropy, `INT 21h` I/O & `07h` audio beep, and `OUT 199, AX` virtual 7-segment LED
-- **Web Framework:** Next.js 15 App Router, React 19, TypeScript (strict)
+- **Web Framework:** Next.js 15 App Router, React 19, TypeScript
 - **Styling & Icons:** Tailwind CSS 4, custom wooden/parchment/steel CSS tokens (`globals.css`), `lucide-react`, custom inline SVGs
 - **Typography:** `Lilita One`, `Fredoka`, `Anton`, `Barlow Condensed`, and `JetBrains Mono` via `next/font/google`
-- **Audio & Storage:** Zero-dependency Web Audio API chiptune & UI sound synthesizer (`sfx.ts`) + `localStorage` leaderboard
+- **Audio & Storage:** Zero dependency Web Audio API chiptune & UI sound synthesizer (`sfx.ts`) + `localStorage` leaderboard
 - **Deployment:** Vercel ([treasure-hunt-web-mu.vercel.app](https://treasure-hunt-web-mu.vercel.app/))
 
 ---
@@ -109,4 +109,4 @@ Live on **Vercel** at **[treasure-hunt-web-mu.vercel.app](https://treasure-hunt-
 
 ## Context
 
-Built for **CS226 / CS226L — Computer Organization & Assembly Language (Semester Project CCP)**, BSCS Fall 2026, **NASTP Institute of Information Technology (NIIT)**.
+Built for **CS226 / CS226L Computer Organization & Assembly Language (Semester Project CCP)**, BSCS Fall 2026, **NASTP Institute of Information Technology (NIIT)**.
