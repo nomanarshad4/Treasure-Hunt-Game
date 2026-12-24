@@ -54,25 +54,6 @@ Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, 
 
 ---
 
-## Local Development
-
-### Web App (`treasure-hunt-web/`)
-
-```bash
-cd treasure-hunt-web
-npm install
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-| Script | Action |
-| :--- | :--- |
-| `npm run dev` | Starts Next.js development server on port `3000` |
-| `npm run build` | Builds and statically prerenders the production bundle |
-| `npm run start` | Serves the production build locally |
-| `npm run lint` | Runs Next.js ESLint checks |
-
 ### 8086 Assembly (`Code.asm`)
 
 1. Open **EMU8086** (or **EMU8086 Lab Studio**).
