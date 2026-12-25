@@ -1292,64 +1292,54 @@ export function TreasureHuntArcade() {
               )}
 
               {/* PHASE: LEVEL 2 BITWISE PUZZLES */}
-              {game.phase === "LEVEL2" && (
-                <div className="parchment-scroll mx-auto max-w-lg rounded-2xl p-5 text-center">
-                  <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#093D6B] bg-[#1DA1F2] px-3.5 py-1 font-game text-xs text-white">
-                    <Lock className="h-3.5 w-3.5" />
-                    PUZZLE {game.l2Stage} OF 2
-                  </div>
+              {game.phase === "LEVEL2" && (() => {
+                const activeQ = game.l2Questions[game.l2Stage - 1];
+                return (
+                  <div className="parchment-scroll mx-auto max-w-lg rounded-2xl p-5 text-center">
+                    <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#093D6B] bg-[#1DA1F2] px-3.5 py-1 font-game text-xs text-white">
+                      <Lock className="h-3.5 w-3.5" />
+                      PUZZLE {game.l2Stage} OF 2 · {activeQ.id}
+                    </div>
 
-                  <div className="steel-plate my-3 rounded-2xl p-4 font-mono-code">
-                    {game.l2Stage === 1 ? (
-                      <>
-                        <div className="mb-2 text-xs font-bold text-[#FFD147]">
-                          [AND BITMASK LOCK — Lab 07]
+                    <div className="steel-plate my-3 rounded-2xl p-4 font-mono-code">
+                      <div className="mb-2 text-xs font-bold text-[#FFD147]">
+                        [{activeQ.badge}]
+                      </div>
+                      <div className="space-y-1 text-lg text-white">
+                        <div>
+                          {activeQ.operandALabel} ={" "}
+                          <span className="text-[#6EE0FF]">
+                            {activeQ.operandAValue}
+                          </span>
                         </div>
-                        <div className="space-y-1 text-lg text-white">
+                        {activeQ.operandBLabel && activeQ.operandBValue && (
                           <div>
-                            Key A = <span className="text-[#6EE0FF]">1010b</span> (10)
+                            {activeQ.operandBLabel} ={" "}
+                            <span className="text-[#E6A8FF]">
+                              {activeQ.operandBValue}
+                            </span>
                           </div>
-                          <div>
-                            Mask B = <span className="text-[#E6A8FF]">1100b</span> (12)
-                          </div>
-                          <div className="mt-2 border-t border-[#55637A] pt-2 text-sm font-bold text-[#98EC38]">
-                            Compute (A AND B) in decimal:
-                          </div>
+                        )}
+                        <div className="mt-2 border-t border-[#55637A] pt-2 text-sm font-bold text-[#98EC38]">
+                          {activeQ.prompt}
                         </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="mb-2 text-xs font-bold text-[#FFD147]">
-                          [XOR CIPHER LOCK — Lab 07]
-                        </div>
-                        <div className="space-y-1 text-lg text-white">
-                          <div>
-                            Key C = <span className="text-[#6EE0FF]">0111b</span> (7)
-                          </div>
-                          <div>
-                            Mask D = <span className="text-[#E6A8FF]">0010b</span> (2)
-                          </div>
-                          <div className="mt-2 border-t border-[#55637A] pt-2 text-sm font-bold text-[#98EC38]">
-                            Compute (C XOR D) in decimal:
-                          </div>
-                        </div>
-                      </>
-                    )}
-                  </div>
+                      </div>
+                    </div>
 
-                  <div className="mt-4 grid grid-cols-5 gap-2">
-                    {["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
-                      <button
-                        key={d}
-                        onClick={() => handleDigitInput(d)}
-                        className="btn-game-wood rounded-2xl py-3 font-game text-xl text-white"
-                      >
-                        <span className="game-outline-sm">{d}</span>
-                      </button>
-                    ))}
+                    <div className="mt-4 grid grid-cols-5 gap-2">
+                      {["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
+                        <button
+                          key={d}
+                          onClick={() => handleDigitInput(d)}
+                          className="btn-game-wood rounded-2xl py-3 font-game text-xl text-white"
+                        >
+                          <span className="game-outline-sm">{d}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* PHASE: LEVEL 2 CLEAR */}
               {game.phase === "LEVEL2_CLEAR" && (

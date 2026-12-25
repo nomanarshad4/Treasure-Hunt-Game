@@ -1,5 +1,6 @@
 // 1:1 Mirror of treasure_hunt.asm (CS226L 8086 Assembly Engine)
 import type { SoundKind } from "./sfx";
+import { type GateQuestion, pickLevel2Questions } from "./gateQuestions";
 
 export type GameMode = "CLASSIC" | "TORCH" | "SPEEDRUN";
 export type ScreenPhase =
@@ -65,6 +66,7 @@ export interface GameState {
   undoStack: Array<{ row: number; col: number }>;
   // Level 2 state
   l2Stage: 1 | 2;
+  l2Questions: [GateQuestion, GateQuestion];
   // Level 3 state
   vaultChests: string[]; // 6 rotated chest digits
   maxChestDigit: string;
@@ -321,6 +323,7 @@ export function createInitialGame(
     mimicScanned: false,
     undoStack: [],
     l2Stage: 1,
+    l2Questions: pickLevel2Questions(mode),
     vaultChests,
     maxChestDigit,
     lastSearchIdx: 0xff,
@@ -1096,27 +1099,26 @@ export function movePlayerLevel1(
 }
 
 export function enterLevel2(state: GameState): GameState {
+  const l2Questions = pickLevel2Questions(state.mode);
+  const q1 = l2Questions[0];
   return {
     ...state,
     phase: "LEVEL2",
     level: 2,
     livesLeft: 3,
     l2Stage: 1,
-    statusMessage: "LEVEL 2 — Solve the AND Bitmask Lock (1010b AND 1100b)!",
+    l2Questions,
+    statusMessage: `LEVEL 2 (${state.mode}) — Solve ${q1.gateType} Gate [${q1.id}]!`,
     statusTone: "info",
     cpu: {
       ...state.cpu,
-      lastCall: "PLAY_LEVEL2 (PUZZLE 1)",
+      lastCall: `PLAY_LEVEL2 (${q1.id})`,
       execUs: 9,
       ax: 0,
-      bx: 0b00001010 & 0b00001100,
+      bx: Number(q1.answer),
       cx: 3,
       zf: false,
-      asmTrace: [
-        "MOV BL, 00001010b     ; Key A = 10",
-        "AND BL, 00001100b     ; Mask B = 12",
-        "ADD BL, '0'           ; ASCII result",
-      ],
+      asmTrace: q1.asmTrace,
     },
   };
 }
@@ -1126,10 +1128,9 @@ export function submitLevel2Digit(
   digit: string
 ): { next: GameState; sfx: SoundKind } {
   if (state.phase !== "LEVEL2") return { next: state, sfx: "step" };
-  const expected =
-    state.l2Stage === 1
-      ? String(0b1010 & 0b1100) // "8"
-      : String(0b0111 ^ 0b0010); // "5"
+  const currentQ = state.l2Questions[state.l2Stage - 1];
+  const nextQ = state.l2Questions[1];
+  const expected = currentQ.answer;
 
   if (digit === expected) {
     const comboStreak = state.comboStreak + 1;
@@ -1143,20 +1144,16 @@ export function submitLevel2Digit(
           comboStreak,
           score: res.newScore,
           highScore: Math.max(state.highScore, res.newScore),
-          statusMessage: `Puzzle 1 UNLOCKED! +${res.applied} pts. Now solve the XOR Cipher!`,
+          statusMessage: `Gate 1 UNLOCKED! +${res.applied} pts. Now solve ${nextQ.gateType} Gate [${nextQ.id}]!`,
           statusTone: "good",
           cpu: {
             ...state.cpu,
-            lastCall: "ASK_BIT_PUZZLE (AND OK)",
+            lastCall: `ASK_BIT_PUZZLE (${currentQ.id} OK)`,
             execUs: 10,
             ax: res.newScore,
-            bx: 0b0111 ^ 0b0010,
+            bx: Number(nextQ.answer),
             zf: true,
-            asmTrace: [
-              "CMP AL, BL            ; '8' == '8' ZF=1",
-              "PUSH 50 / CALL ADD_SCORE_STACK",
-              "XOR BL, 00000010b     ; next puzzle",
-            ],
+            asmTrace: nextQ.asmTrace,
           },
         },
       };
@@ -1178,13 +1175,13 @@ export function submitLevel2Digit(
         statusTone: "good",
         cpu: {
           ...state.cpu,
-          lastCall: "L2_P2_OK → ADD_SCORE_STACK",
+          lastCall: `L2_P2_OK (${currentQ.id}) → ADD_SCORE_STACK`,
           execUs: 12,
           ax: res.newScore,
           bx: inventoryMask,
           zf: true,
           asmTrace: [
-            "CMP AL, BL            ; '5' == '5' ZF=1",
+            `CMP AL, BL            ; '${expected}' == '${expected}' ZF=1`,
             "OR INVENTORY_MASK, 00000010b ; L2 Gem",
             "OUT 199, AX           ; update LED",
           ],
