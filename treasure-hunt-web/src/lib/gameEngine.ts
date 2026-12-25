@@ -1,6 +1,12 @@
 // 1:1 Mirror of treasure_hunt.asm (CS226L 8086 Assembly Engine)
 import type { SoundKind } from "./sfx";
 import { type GateQuestion, pickLevel2Questions } from "./gateQuestions";
+import {
+  type Level3StageAChallenge,
+  type Level3StageBChallenge,
+  generateLevel3StageA,
+  generateLevel3StageB,
+} from "./level3Challenges";
 
 export type GameMode = "CLASSIC" | "TORCH" | "SPEEDRUN";
 export type ScreenPhase =
@@ -70,6 +76,8 @@ export interface GameState {
   // Level 3 state
   vaultChests: string[]; // 6 rotated chest digits
   maxChestDigit: string;
+  l3StageA: Level3StageAChallenge;
+  l3StageB: Level3StageBChallenge;
   lastSearchIdx: number; // 0..5 or 0xFF
   vaultInput: string;
   statusMessage: string;
@@ -108,9 +116,9 @@ export const VAULT_MAPS: VaultMapDef[] = [
     name: "Classic Catacomb",
     template: (
       "#######" +
-      "#P@*.G#" +
+      "#P@M.G#" +
       "#.#X#.#" +
-      "#*M@.T#" +
+      "#*.*@T#" +
       "#######"
     ).split(""),
     guardAxis: "V",
@@ -121,9 +129,9 @@ export const VAULT_MAPS: VaultMapDef[] = [
     name: "Mirror Crypt",
     template: (
       "#######" +
-      "#T..*@#"+
-      "#*G#.X#" +
-      "#.@M.P#" +
+      "#T.@M@#" +
+      "#*G#X.#" +
+      "#..*.P#" +
       "#######"
     ).split(""),
     guardAxis: "V",
@@ -134,22 +142,22 @@ export const VAULT_MAPS: VaultMapDef[] = [
     name: "Twin Bridges",
     template: (
       "#######" +
-      "#*@.GT#" +
-      "#.#M#X#" +
-      "#P.*.@#" +
+      "#*@..T#" +
+      "#.#G#X#" +
+      "#P*.M@#" +
       "#######"
     ).split(""),
-    guardAxis: "H",
-    guardDir: 1, // (1,4) <-> (1,3)
+    guardAxis: "V",
+    guardDir: 0, // (2,3) <-> (3,3)
   },
   {
     id: 4,
     name: "Crossroads Sanctum",
     template: (
       "#######" +
-      "#@.*.P#" +
+      "#@M*.P#" +
       "#G.#X.#" +
-      "#T.M*@#" +
+      "#T..*@#"+
       "#######"
     ).split(""),
     guardAxis: "H",
@@ -161,19 +169,18 @@ export const VAULT_MAPS: VaultMapDef[] = [
     template: (
       "#######" +
       "#*...@#" +
-      "#P#G.T#" +
-      "#@X#M*#" +
+      "#P#G..#" +
+      "#@X#MT#" +
       "#######"
     ).split(""),
-    guardAxis: "V",
-    guardDir: 1, // (2,3) <-> (1,3)
+    guardAxis: "H",
+    guardDir: 0, // (2,3) <-> (2,4)
   },
 ];
 
 export const EXACT_MAP_TEMPLATE: string[] = VAULT_MAPS[0].template;
 
 export const CHEST_TEMPLATE = ["3", "7", "2", "9", "5", "1"];
-export const SECRET_CODE = ["4", "2", "7"];
 
 export function toHex16(n: number): string {
   return ((n & 0xffff) >>> 0).toString(16).toUpperCase().padStart(4, "0") + "h";
@@ -326,6 +333,8 @@ export function createInitialGame(
     l2Questions: pickLevel2Questions(mode),
     vaultChests,
     maxChestDigit,
+    l3StageA: generateLevel3StageA(mode),
+    l3StageB: generateLevel3StageB(7, mode),
     lastSearchIdx: 0xff,
     vaultInput: "",
     statusMessage:
@@ -1222,48 +1231,44 @@ export function submitLevel2Digit(
 }
 
 export function enterLevel3(state: GameState): GameState {
+  const l3StageA = generateLevel3StageA(state.mode);
+  const l3StageB = generateLevel3StageB(l3StageA.targetValue, state.mode);
   return {
     ...state,
     phase: "LEVEL3_A",
     level: 3,
     livesLeft: 3,
+    l3StageA,
+    l3StageB,
     lastSearchIdx: 0xff,
     vaultInput: "",
-    statusMessage:
-      "LEVEL 3 (Stage A) — Select the chest holding the LARGEST digit! (Clock-rotated array)",
+    statusMessage: `LEVEL 3 (Stage A) — ${l3StageA.title}!`,
     statusTone: "info",
     cpu: {
       ...state.cpu,
-      lastCall: "FIND_MAX_BYTE",
+      lastCall: `L3_STAGE_A (${l3StageA.objective})`,
       execUs: 11,
-      ax: state.maxChestDigit.charCodeAt(0),
+      ax: l3StageA.targetValue,
       cx: 6,
       si: 0,
       zf: false,
-      asmTrace: [
-        "MOV SI, OFFSET VAULT_CHESTS",
-        "CALL FIND_MAX_BYTE    ; Lab 10 max",
-        `MOV MAX_CHEST_DIGIT, '${state.maxChestDigit}'`,
-      ],
+      asmTrace: l3StageA.asmTrace,
     },
   };
 }
 
 export function submitLevel3Chest(
   state: GameState,
-  digit: string
+  indexDigit: string
 ): { next: GameState; sfx: SoundKind } {
   if (state.phase !== "LEVEL3_A") return { next: state, sfx: "step" };
 
-  // Linear search mirroring LINEAR_SEARCH_BYTE with BH = 0xFF sentinel
-  let bh = 0xff;
-  for (let i = 0; i < state.vaultChests.length; i++) {
-    if (state.vaultChests[i] === digit && bh === 0xff) {
-      bh = i;
-    }
-  }
+  const idx = Number(indexDigit);
+  const validIdx =
+    Number.isInteger(idx) && idx >= 0 && idx < state.l3StageA.chests.length;
+  const bh = validIdx ? idx : 0xff;
 
-  if (bh !== 0xff && digit === state.maxChestDigit) {
+  if (bh !== 0xff && bh === state.l3StageA.targetIndex) {
     const comboStreak = state.comboStreak + 1;
     const res = addScoreWithCombo(state.score, 100, comboStreak);
     const inventoryMask = state.inventoryMask | 0b00000100;
@@ -1279,7 +1284,7 @@ export function submitLevel3Chest(
         treasuresFound: state.treasuresFound + 1,
         lastSearchIdx: bh,
         vaultInput: "",
-        statusMessage: `Master Key found at Chest #${bh + 1} (BH=0${bh}h)! +${res.applied} pts. Crack the 3-digit Vault!`,
+        statusMessage: `Master Key found at Chest #${bh + 1} (val=${state.l3StageA.targetValue})! +${res.applied} pts. Trace the 3-digit Vault!`,
         statusTone: "good",
         cpu: {
           ...state.cpu,
@@ -1291,8 +1296,8 @@ export function submitLevel3Chest(
           zf: true,
           asmTrace: [
             `CALL LINEAR_SEARCH_BYTE ; BH=0${bh}h`,
+            `MOV STAGE_A_VAL, ${state.l3StageA.targetValue}     ; chained to D1`,
             "OR INVENTORY_MASK, 00000100b ; L3 Key",
-            "OUT 199, AX             ; LED update",
           ],
         },
       },
@@ -1302,6 +1307,7 @@ export function submitLevel3Chest(
   const livesLeft = state.livesLeft - 1;
   const lost = livesLeft <= 0;
   const notFound = bh === 0xff;
+  const chosenChest = validIdx ? state.l3StageA.chests[bh] : null;
   return {
     sfx: lost ? "gameover" : "wrong",
     next: {
@@ -1314,8 +1320,8 @@ export function submitLevel3Chest(
       statusMessage: lost
         ? "GAME OVER — The Guardian sealed the Vault!"
         : notFound
-        ? `Digit '${digit}' not in any chest (Sentinel BH=FFh)! Attempts left: ${livesLeft}`
-        : `Chest #${bh + 1} ('${digit}') is a DECOY! Attempts left: ${livesLeft}`,
+        ? `Invalid chest index '${indexDigit}' (Sentinel BH=FFh)! Use 0–5. Attempts left: ${livesLeft}`
+        : `Chest #${bh + 1} (${chosenChest?.display}) is a DECOY! Attempts left: ${livesLeft}`,
       statusTone: "danger",
       cpu: {
         ...state.cpu,
@@ -1326,7 +1332,7 @@ export function submitLevel3Chest(
         zf: notFound,
         asmTrace: [
           `CALL LINEAR_SEARCH_BYTE ; BH=${toHex8(bh)}`,
-          notFound ? "CMP BH, 0FFh ; sentinel miss" : "CMP AL, MAX_CHEST_DIGIT ; decoy",
+          notFound ? "CMP BH, 0FFh ; sentinel miss" : "CMP AL, TARGET_VAL ; decoy",
           `DEC LIVES_LEFT          ; tries=${livesLeft}`,
         ],
       },
@@ -1364,8 +1370,8 @@ export function submitLevel3VaultDigit(
     };
   }
 
-  // Compare 3 bytes against SECRET_CODE ('4','2','7')
-  const matched = nextInput === SECRET_CODE.join("");
+  // Compare 3 bytes against dynamic Level 3 Stage B secret code
+  const matched = nextInput === state.l3StageB.secretCode;
   if (matched) {
     const comboStreak = state.comboStreak + 1;
     const res = addScoreWithCombo(state.score, 200, comboStreak);

@@ -1373,33 +1373,38 @@ export function TreasureHuntArcade() {
 
               {/* PHASE: LEVEL 3 STAGE A (CHEST LINEAR SEARCH) */}
               {game.phase === "LEVEL3_A" && (
-                <div className="parchment-scroll mx-auto max-w-xl rounded-2xl p-5 text-center">
+                <div className="parchment-scroll mx-auto max-w-2xl rounded-2xl p-5 text-center">
                   <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#6B3504] bg-[#F59F14] px-3.5 py-1 font-game text-xs text-white">
                     <KeyRound className="h-3.5 w-3.5" />
-                    STAGE A — CLOCK-ROTATED CHESTS
+                    STAGE A — {game.l3StageA.title}
                   </div>
                   <p className="mb-4 font-sans text-sm font-semibold text-[#5E3011]">
-                    6 sealed chests were rotated by the system clock. Tap (or
-                    type) the chest holding the{" "}
-                    <strong className="text-[#C44408]">LARGEST code</strong> to
-                    claim the Master Key!
+                    {game.l3StageA.instruction}{" "}
+                    <span className="font-mono-code text-xs text-[#855124]">
+                      (Click chest or press index 0–5)
+                    </span>
                   </p>
 
-                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-                    {game.vaultChests.map((digit, idx) => (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                    {game.l3StageA.chests.map((chest) => (
                       <button
-                        key={`${digit}-${idx}`}
-                        onClick={() => handleDigitInput(digit)}
+                        key={chest.index}
+                        onClick={() => handleDigitInput(String(chest.index))}
                         className="btn-game-gold group flex flex-col items-center rounded-2xl p-3 text-white"
                       >
-                        <span className="rounded bg-[#5E2B04]/55 px-1.5 font-mono-code text-[10px] font-bold text-[#FFF2C7]">
-                          SI={idx}
-                        </span>
-                        <span className="game-outline my-1 font-game text-3xl text-white transition group-hover:scale-110">
-                          {digit}
+                        <div className="flex w-full items-center justify-between text-[10px] font-bold">
+                          <span className="rounded bg-[#5E2B04]/55 px-1.5 font-mono-code text-[#FFF2C7]">
+                            SI={chest.index}
+                          </span>
+                          <span className="rounded bg-[#5E2B04]/40 px-1.5 font-mono-code text-[#FFE08A]">
+                            {chest.base}
+                          </span>
+                        </div>
+                        <span className="game-outline my-1.5 font-mono-code text-2xl font-extrabold text-white transition group-hover:scale-110">
+                          {chest.display}
                         </span>
                         <span className="font-sans text-[10px] font-extrabold text-[#4E2204]">
-                          CHEST #{idx + 1}
+                          CHEST #{chest.index + 1}
                         </span>
                       </button>
                     ))}
@@ -1409,15 +1414,33 @@ export function TreasureHuntArcade() {
 
               {/* PHASE: LEVEL 3 STAGE B (FINAL 3-DIGIT VAULT) */}
               {game.phase === "LEVEL3_B" && (
-                <div className="parchment-scroll mx-auto max-w-md rounded-2xl p-5 text-center">
+                <div className="parchment-scroll mx-auto max-w-2xl rounded-2xl p-5 text-center">
                   <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border-2 border-[#275A07] bg-[#64C219] px-3.5 py-1 font-game text-xs text-white">
                     <Lock className="h-3.5 w-3.5" />
-                    STAGE B — FINAL 3-DIGIT VAULT
+                    STAGE B — 8086 TRACE VAULT CODE
                   </div>
-                  <div className="steel-plate my-3 rounded-xl p-3 font-mono-code text-sm text-white">
-                    Clue: <span className="text-[#FFD147]">D1 = 2+2</span> ·{" "}
-                    <span className="text-[#6EE0FF]">D2 = 5-3</span> ·{" "}
-                    <span className="text-[#98EC38]">D3 = 4+3</span>
+
+                  <div className="my-3 grid grid-cols-1 gap-2.5 text-left sm:grid-cols-3">
+                    {game.l3StageB.clues.map((clue) => (
+                      <div
+                        key={clue.slot}
+                        className="steel-plate rounded-xl p-3 font-mono-code text-xs text-white"
+                      >
+                        <div className="mb-1.5 flex items-center justify-between border-b border-[#55637A] pb-1">
+                          <span className="font-game text-sm text-[#FFD147]">
+                            {clue.slot}
+                          </span>
+                          <span className="text-[10px] font-bold text-[#98EC38]">
+                            {clue.topic}
+                          </span>
+                        </div>
+                        <div className="space-y-0.5 text-[11px] leading-relaxed text-[#E2E8F0]">
+                          {clue.lines.map((line, i) => (
+                            <div key={i}>{line}</div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
 
                   {/* 3 Carved Vault Code Slots */}
@@ -1432,7 +1455,7 @@ export function TreasureHuntArcade() {
                     ))}
                   </div>
 
-                  <div className="grid grid-cols-5 gap-2">
+                  <div className="mx-auto grid max-w-md grid-cols-5 gap-2">
                     {["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
                       <button
                         key={d}

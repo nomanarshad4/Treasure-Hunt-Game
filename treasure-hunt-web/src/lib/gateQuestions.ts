@@ -174,9 +174,7 @@ function makeComboGate(
   };
 }
 
-// ============================================================================
-// 1. CLASSIC MODE POOL — 34 Questions (AND / OR / XOR / Basic Shifts)
-// ============================================================================
+// Classic mode questions (34): AND / OR / XOR
 export const CLASSIC_GATE_QUESTIONS: GateQuestion[] = [
   // AND gates (12)
   makeBinaryGate("C01", "CLASSIC", "AND", 0b1010, 0b1100), // 8
@@ -219,14 +217,11 @@ export const CLASSIC_GATE_QUESTIONS: GateQuestion[] = [
   makeBinaryGate("C34", "CLASSIC", "XOR", 0b1101, 0b0100), // 9
 ];
 
-// ============================================================================
-// 2. TORCH MODE POOL — 33 Questions (NAND / NOR / XNOR / NOT Inverters)
-// ============================================================================
+// Torch mode questions (33): NAND / NOR / XNOR / NOT
 export const TORCH_GATE_QUESTIONS: GateQuestion[] = [
   // NAND gates (9)
-  makeBinaryGate("T01", "TORCH", "NAND", 0b1111, 0b0110), // ~6 & 15 = 9
-  makeBinaryGate("T02", "TORCH", "NAND", 0b1101, 0b0111), // ~5 & 15 = 10 -> wait! Let's keep <=9!
-  // Note: T02 above would be 10! Let's use 3-bit or 4-bit pairs whose result is 0..9:
+  makeBinaryGate("T01", "TORCH", "NAND", 0b1111, 0b0110), // 9
+  makeBinaryGate("T02", "TORCH", "NAND", 0b1011, 0b1111), // 4
   makeBinaryGate("T03", "TORCH", "NAND", 0b1110, 0b1011), // ~(10) & 15 = 5
   makeBinaryGate("T04", "TORCH", "NAND", 0b1111, 0b1000), // ~8 & 15 = 7
   makeBinaryGate("T05", "TORCH", "NAND", 0b1100, 0b1110), // ~12 & 15 = 3
@@ -266,12 +261,7 @@ export const TORCH_GATE_QUESTIONS: GateQuestion[] = [
   makeNotGate("T33", "TORCH", 0b010, 3),  // 5
 ];
 
-// Fix T02 in TORCH_GATE_QUESTIONS (replace with valid 0..9 NAND)
-TORCH_GATE_QUESTIONS[1] = makeBinaryGate("T02", "TORCH", "NAND", 0b1011, 0b1111); // ~(11) & 15 = 4
-
-// ============================================================================
-// 3. SPEEDRUN MODE POOL — 33 Questions (SHL / SHR / ROL / ROR / Combo Gates)
-// ============================================================================
+// Speedrun mode questions (33): SHL / SHR / ROL4 / ROR4 / Combo
 export const SPEEDRUN_GATE_QUESTIONS: GateQuestion[] = [
   // SHL gates (8)
   makeShiftGate("S01", "SPEEDRUN", "SHL", 0b0010, 2), // 8
@@ -300,7 +290,7 @@ export const SPEEDRUN_GATE_QUESTIONS: GateQuestion[] = [
   makeShiftGate("S20", "SPEEDRUN", "ROL4", 0b0010, 2), // 8
   makeShiftGate("S21", "SPEEDRUN", "ROR4", 0b0010, 1), // 1
   makeShiftGate("S22", "SPEEDRUN", "ROR4", 0b1100, 1), // 6
-  makeShiftGate("S23", "SPEEDRUN", "ROR4", 0b0101, 1), // 10 -> replace below!
+  makeShiftGate("S23", "SPEEDRUN", "ROR4", 0b1110, 1), // 7
   makeShiftGate("S24", "SPEEDRUN", "ROR4", 0b1000, 1), // 4
 
   // Combo 2-stage gates (9)
@@ -314,9 +304,6 @@ export const SPEEDRUN_GATE_QUESTIONS: GateQuestion[] = [
   makeComboGate("S32", "SPEEDRUN", "XOR", "XOR", 0b1001, 0b0101, 0b1011), // (12 ^ 11) = 7
   makeComboGate("S33", "SPEEDRUN", "OR", "AND", 0b0100, 0b0001, 0b0111),  // (5 & 7) = 5
 ];
-
-// Fix S23 (0b0101 ROR4 by 1 = 0b1010 = 10; use 0b0011 ROR4 by 2 = 0b1100 = 12 -> use 0b1110 ROR4 by 1 = 0b0111 = 7)
-SPEEDRUN_GATE_QUESTIONS[22] = makeShiftGate("S23", "SPEEDRUN", "ROR4", 0b1110, 1); // 7
 
 export const GATE_QUESTIONS_BY_MODE: Record<GameMode, GateQuestion[]> = {
   CLASSIC: CLASSIC_GATE_QUESTIONS,
