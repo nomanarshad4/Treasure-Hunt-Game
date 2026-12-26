@@ -35,7 +35,7 @@ const anton = Anton({
 export const metadata: Metadata = {
   title: "Treasure Hunt 8086 — Adventure Maze & Vault Game",
   description:
-    "2D Adventure Treasure Hunt 8086 Assembly game with wooden & stone game UI, live 8086 CPU register/flag inspector, virtual Port 199 LED, Fog-of-War Torch, LIFO Undo, Patrolling Guard, Portals, and Bitwise Vault Locks.",
+    "2D Adventure Treasure Hunt 8086 Assembly game with wooden & stone game UI, live 8086 CPU register/flag inspector, virtual Port 199 LED, Fog-of-War Torch, LIFO Undo, Patrolling Guard, Portals, 100 mode-specific logic-gate cipher locks, and a mixed-base / 8086-trace Guardian Vault.",
 };
 
 export default function RootLayout({

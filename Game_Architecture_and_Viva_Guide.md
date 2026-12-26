@@ -1,13 +1,13 @@
 # Treasure Hunt 8086 — Complete Architecture, New Features & Viva Guide
 
-- **16-bit 8086 Assembly Source (EMU8086):** [treasure_hunt.asm](file:///c:/Users/Laptop/Documents/lab-assignment/Coal_Theory_CCP/CS226L_Lab_Muhammad_Waleed/Assignments/Semester_Project_CCP/Treasure_Hunt_Project/treasure_hunt.asm) *(33 modular procedures, 992 instructions, 0 verification errors)*
-- **Interactive Next.js Web Arcade GUI:** [treasure-hunt-web/](file:///c:/Users/Laptop/Documents/lab-assignment/Coal_Theory_CCP/CS226L_Lab_Muhammad_Waleed/Assignments/Semester_Project_CCP/Treasure_Hunt_Project/treasure-hunt-web) *(1:1 mirror of `treasure_hunt.asm` with live 8086 Engine Inspector & Virtual Port 199 LED Display)*
+- **16-bit 8086 Assembly Source (EMU8086):** [`Code.asm`](./Code.asm) *(33 modular procedures, 992 instructions, 0 verification errors)*
+- **Interactive Next.js Web Arcade GUI:** [`treasure-hunt-web/`](./treasure-hunt-web) *(8086 engine mirror with live CPU Register/Flag Inspector, Virtual Port 199 LED Display, 100 mode-specific Level 2 logic gates, and dynamic mixed-base / 8086-trace Level 3 vault)*
 
 ---
 
 ## 1. All 11 Standout Features Mapped to CS226 / CS226L Teachings
 
-| # | Feature | Implementation in `treasure_hunt.asm` | Exact Course Teaching |
+| # | Feature | Implementation in `Code.asm` | Exact Course Teaching |
 | :-: | :--- | :--- | :--- |
 | **1** | **Colorized 5×7 Maze Tiles** | `PRINT_COLOR_CHAR`, `TILE_CHARS`/`TILE_COLORS` table lookup | **Week 2** 8-bit attribute nibbles (`bg\|fg`) + **BIOS `INT 10h`** + **Lab 09** Linear Search + **Week 7** `[BX+SI]` |
 | **2** | **Torch Fog-of-War (`F`)** | `TORCH_MODE`, `XOR TORCH_MODE, 1`, `DRAW_MAP` (`+50` bonus) | **Lab 07** Bitwise `XOR` toggle + unsigned `JA`/`JBE` |
@@ -23,7 +23,35 @@
 
 ---
 
-## 2. Quick Demo Playthrough (Works Identically in EMU8086 & Web GUI)
+## 2. Web Arcade Expansions (`Level 1`, `Level 2` & `Level 3`)
+
+The Next.js web edition (`treasure-hunt-web/`) mirrors the 8086 register/flag model while expanding replayability across all three levels:
+
+### Level 1 — 5 Balanced Rotating 5×7 Vault Maps (`gameEngine.ts`)
+- Rotates across **5 guaranteed-solvable dungeon layouts**: *Classic Catacomb*, *Mirror Crypt*, *Twin Bridges*, *Crossroads Sanctum*, and *Guardian's Gauntlet* with vertical/horizontal patrolling guards (`G`), paired teleport portals (`@`), traps (`X`), Mystery/Mimic chest (`M`), and Torch Flash (`F`) 1-tile entity shifts.
+
+### Level 2 — 100 Mode-Specific 8086 Logic-Gate Questions (`gateQuestions.ts`)
+- Replaces static bitmask prompts with a **100-question mode-specific question bank** drawn from per-mode shuffle bags (non-repeating until a mode's pool is exhausted, 2 locks per run, 3 attempts):
+  - **CLASSIC (34 questions):** `AND` (12), `OR` (11), `XOR` (11)
+  - **TORCH (33 questions):** `NAND` (9), `NOR` (8), `XNOR` (8), 3-bit & 4-bit `NOT` inverters (8)
+  - **SPEEDRUN (33 questions):** `SHL` (8), `SHR` (8), 4-bit `ROL`/`ROR` rotates (8), and 2-stage chained combo gates (`AND`/`OR`/`XOR`, 9)
+- Every question computes a single decimal answer (`0–9`) and streams live 8086 assembly instructions into the Engine Inspector.
+
+### Level 3 — Mixed-Base Chest Search & Chained 8086 Trace Vault (`level3Challenges.ts`)
+- **Stage A — Mixed-Base Dynamic Search (`SI = 0–5`):**
+  - 6 sealed chests contain distinct values (`2–15`, 3 evens + 3 odds) formatted across **Hex** (`0Ch`), **Binary** (`1010b`), and **Decimal** (`9`) to test **Week 2** base conversion.
+  - Dynamic objective per run: **2nd Largest** (`FIND_MAX2_BYTE`), **Largest Even** (`TEST AL, 1`, LSB = 0), **Smallest Odd** (`TEST AL, 1`, LSB = 1), or **Largest** (`FIND_MAX_BYTE`, Classic).
+  - Selecting the matching chest (click or press `0–5`) validates via `LINEAR_SEARCH_BYTE` (`BH = FFh` sentinel miss) and awards the Master Key (`00000100b`).
+- **Stage B — Dynamic 3-Digit 8086 Trace Vault (`D1`, `D2`, `D3`):**
+  - **D1 (Chained to Stage A):** Feeds Stage A's winning chest value into `AND 0111b` + `XOR` or `SHR AL, 1` + `ADD`.
+  - **D2 (LIFO Stack / `XCHG` + `SUB`):** Traces `PUSH`/`POP` stack pops or `XCHG AX, BX` + `SUB` (**Lab 07 & Week 2**).
+  - **D3 (`LOOP` / Bit Shifts):** Traces `CX`-driven `LOOP` counters or `SHL`/`SHR` arithmetic (**Labs 05–06**).
+
+---
+
+## 3. Quick Demo Playthrough
+
+### EMU8086 Console (`Code.asm`)
 - **Level 1 Maze (`#P@*.G# / #.#X#.# / #*M@.T#`):**
   - Press **`E`** to scan Mystery Chest `M` safely (reveals Safe Gold `+75` or Mimic Trap!).
   - Press **`F`** to toggle Torch Fog-of-War (`+50` bonus on clear!).
@@ -33,3 +61,8 @@
 - **Level 3 Guardian Vault:**
   - Stage A: Enter **`9`** (located dynamically wherever `INT 1Ah` rotated it via `FIND_MAX_BYTE` + `LINEAR_SEARCH_BYTE`!) → **`00000111b`**!
   - Stage B: Enter **`427`** → **Grand Victory + S/A/B/C Hunter Rank + Virtual Port 199 LED Display**!
+
+### Web Arcade (`treasure-hunt-web/`)
+- **Level 1:** Pick `CLASSIC`, `TORCH`, or `SPEEDRUN` and clear any of the 5 rotating 5×7 maps using `W/A/S/D`, Flash (`F`), Undo (`U`), and Scan (`E`).
+- **Level 2:** Solve 2 randomized mode-specific logic-gate locks (drawn from the 100-question bank) by entering the decimal output (`0–9`).
+- **Level 3:** Convert the 6 Hex/Bin/Dec chests to satisfy Stage A's dynamic search objective (click or press `0–5`), then trace `D1` (chained from Stage A), `D2` (Stack/`XCHG`), and `D3` (`LOOP`/Shift) to unlock the 3-digit Grand Vault!

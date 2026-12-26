@@ -1,6 +1,6 @@
 # Treasure Hunt 8086
 
-Interactive 3-level dungeon puzzle & treasure hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)** pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden and stone adventure web GUI, live register/flag inspector, and virtual Port `199` LED display.
+Interactive 3-level dungeon puzzle & treasure hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)** pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden and stone adventure web GUI, live register/flag inspector, virtual Port `199` LED display, **100 mode-specific logic-gate cipher locks**, and a **mixed-base + chained 8086 trace Guardian Vault**.
 
 Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS 4**, deployed on **Vercel**.
 
@@ -29,17 +29,17 @@ Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, 
 ## Game Modes & Levels
 
 ### 3 Difficulty Modes
-- **CLASSIC** — `15` moves · `3` Torch Flashes · standard scoring
-- **TORCH** — `15` moves · `1` Torch Flash · `+50` bonus on clear
-- **SPEEDRUN** — `12` moves · `2` Torch Flashes · `×2` combo (`SHL AX, 1`) active from move 1
+- **CLASSIC** — `15` moves · `3` Torch Flashes · standard scoring · **34 Level 2 gates** (`AND`, `OR`, `XOR`)
+- **TORCH** — `15` moves · `1` Torch Flash · `+50` bonus on clear · **33 Level 2 gates** (`NAND`, `NOR`, `XNOR`, 3/4-bit `NOT`)
+- **SPEEDRUN** — `12` moves · `2` Torch Flashes · `×2` combo (`SHL AX, 1`) active from move 1 · **33 Level 2 gates** (`SHL`, `SHR`, 4-bit `ROL`/`ROR`, 2-stage combos)
 
 ### 3 Playable Levels
 
 | Level | Objective |
 | :--- | :--- |
-| **Level 1 · Dungeon Maze** | Navigate 5 rotating 5×7 maps (`W/A/S/D`, D-Pad, or swipe) in the dark. Use **Flash (`F`)** to briefly reveal the vault (shifting Chest `T` & items 1 box on your next step), **Undo (`U`)** once via LIFO stack, **Scan (`E`)** the Mystery/Mimic Chest `M`, warp through Portals `@`, and dodge Guard `G` & Traps `X`. |
-| **Level 2 · Cipher Lock** | Solve two 8086 bitwise puzzles (`AND` bitmask & `XOR` cipher) within 3 attempts. |
-| **Level 3 · Guardian Vault** | Locate the max-value chest across 6 clock-rotated chests (`INT 1Ah`), then enter the 3-digit vault code to earn an **S / A / B / C Hunter Rank**. |
+| **Level 1 · Dungeon Maze** | Navigate **5 balanced, rotating 5×7 maps** (*Classic Catacomb*, *Mirror Crypt*, *Twin Bridges*, *Crossroads Sanctum*, *Guardian's Gauntlet*) in the dark (`W/A/S/D`, D-Pad, or swipe). Use **Flash (`F`)** to briefly reveal the vault (shifting Chest `T` & items 1 box on your next step), **Undo (`U`)** once via LIFO stack, **Scan (`E`)** the Mystery/Mimic Chest `M`, warp through Portals `@`, and dodge Guard `G` & Traps `X`. |
+| **Level 2 · Cipher Lock** | Crack **2 randomized 8086 logic-gate locks** within 3 attempts, drawn via non-repeating per-mode shuffle bags from a **100-question mode-specific bank** (`AND`/`OR`/`XOR` in Classic, `NAND`/`NOR`/`XNOR`/`NOT` in Torch, and `SHL`/`SHR`/`ROL`/`ROR` + 2-stage combos in Speedrun), each streaming live 8086 assembly traces into the Engine Inspector. |
+| **Level 3 · Guardian Vault** | **Stage A (Mixed-Base Search):** Convert 6 sealed chests (`SI = 0–5`) shown in mixed **Hex / Binary / Decimal** bases and pick the target matching the run's dynamic objective (**2nd Largest**, **Largest Even**, **Smallest Odd**, or **Largest**) to claim the Master Key.<br>**Stage B (Chained 8086 Trace):** Trace 3 live assembly snippets—**`D1`** chained directly to Stage A's winning chest value (`AND`/`XOR` or `SHR`/`ADD`), **`D2`** (`PUSH`/`POP` LIFO stack or `XCHG`/`SUB`), and **`D3`** (`LOOP` counter or `SHL`/`SHR`)—to enter the dynamic 3-digit vault code and earn an **S / A / B / C Hunter Rank**. |
 
 ---
 
@@ -73,7 +73,7 @@ Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, 
     └── src/
         ├── app/                           # Layout, page entry, and game CSS theme
         ├── components/                    # Playable board + live 8086 Engine Inspector
-        └── lib/                           # 8086 state mirror (gameEngine.ts) & Web Audio (sfx.ts)
+        └── lib/                           # 8086 engine (gameEngine.ts), 100 L2 gates (gateQuestions.ts), L3 challenges (level3Challenges.ts) & Web Audio (sfx.ts)
 ```
 
 ---

@@ -1,6 +1,7 @@
 {
   "name": "treasure-hunt-8086",
   "version": "1.0.0",
+  "description": "3-level 8086 Assembly dungeon puzzle & treasure hunt web arcade with 5 balanced maze maps, 100 mode-specific logic-gate cipher locks, mixed-base & 8086-trace Guardian Vault, live CPU inspector, and virtual Port 199 LED.",
   "private": true,
   "scripts": {
     "dev": "next dev",
