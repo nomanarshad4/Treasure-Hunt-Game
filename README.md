@@ -1,8 +1,6 @@
 # Treasure Hunt 8086
 
-Interactive 3-level dungeon puzzle & treasure hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)** pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden and stone adventure web GUI, live register/flag inspector, virtual Port `199` LED display, **100 mode-specific logic-gate cipher locks**, and a **mixed-base + chained 8086 trace Guardian Vault**.
-
-Built with **16-bit 8086 Assembly**, **Next.js 15 (App Router)**, **React 19**, **TypeScript**, and **Tailwind CSS 4**, deployed on **Vercel**.
+Interactive 3-level puzzle & treasure hunting game for **[Treasure Hunt 8086](https://treasure-hunt-web-mu.vercel.app/)** pairing a 16-bit 8086 Assembly engine (EMU8086) with a 2D wooden and stone adventure web GUI, live register/flag inspector, virtual Port `199` LED display, **100 mode-specific logic-gate cipher locks**, and a **mixed-base + chained 8086 trace Guardian Vault**.
 
 <p align="center">
   <img src="docs/screenshots/menu.png" alt="Treasure Hunt 8086 start screen and 8086 Engine Inspector" width="100%" />
